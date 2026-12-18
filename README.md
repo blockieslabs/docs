@@ -72,7 +72,8 @@ document says so in its header.
   and a World policy editor remain future work.
 - **An ontology glossary.** The vocabulary is consistent across the documents but has no single
   alphabetical Markdown reference (the HTML glossary is close).
-- **World policy editor.** A3 tooling for editing roles/grants is still undesigned.
+- **World policy editor UI.** A3 policy editing now exists as a validated API in `blockieslabs/host`
+  (`policy-editor.ts`); a visual editor remains undesigned.
 
 ## Repository plan
 
