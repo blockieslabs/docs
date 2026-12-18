@@ -63,9 +63,10 @@ document says so in its header.
 - **Real adapter modules.** Schema mutations, BENC, VAL-001…043, RT-A/B/C/D/E/V, and OP-1…OP-4
   template operations are executable against the TypeScript + Effect reference oracle in
   `conformance/`. The A1 Rust core has started in `blockieslabs/core` (`bts`, `benc`, `schema`, `validate`,
-  `ops`, `engine`, `wasm`) and A2 has started in `blockieslabs/adapters` (Effect Schema step ABI,
-  QuickJS sandbox runner, post-commit effect executor); A3 host/session, WASM adapter modules,
-  and auction-specific fixtures remain future work.
+  `ops`, `engine`, `wasm`), A2 in `blockieslabs/adapters` (Effect Schema step ABI, QuickJS sandbox
+  runner, post-commit effect executor), and A3 in `blockieslabs/host` (single-writer loop, memory
+  and SQLite stores, view/grant filtering, effect recovery); concrete host-to-wasm/adapter wiring,
+  WASM adapter modules, renderers/clients, and auction-specific fixtures remain future work.
 - **An ontology glossary.** The vocabulary is consistent across the documents but has no single
   alphabetical Markdown reference (the HTML glossary is close).
 - **World policy editor.** A3 tooling for editing roles/grants is still undesigned.
