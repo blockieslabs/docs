@@ -1,0 +1,897 @@
+{
+  "suite": "blockies-0.2",
+  "spec": "BENC 0.1.0-draft",
+  "normalise": [
+    {
+      "id": "BENC-001",
+      "description": "Decimal trailing fractional zeros are stripped",
+      "type": {
+        "kind": "primitive",
+        "name": "decimal"
+      },
+      "input": "12.50",
+      "canonical": "12.5",
+      "bytes": "\"12.5\""
+    },
+    {
+      "id": "BENC-002",
+      "description": "Decimal negative zero canonicalises to zero",
+      "type": {
+        "kind": "primitive",
+        "name": "decimal"
+      },
+      "input": "-0.00",
+      "canonical": "0",
+      "bytes": "\"0\""
+    },
+    {
+      "id": "BENC-003",
+      "description": "Decimal sign and trailing zeros",
+      "type": {
+        "kind": "primitive",
+        "name": "decimal"
+      },
+      "input": "-12.3400",
+      "canonical": "-12.34",
+      "bytes": "\"-12.34\""
+    },
+    {
+      "id": "BENC-004",
+      "description": "Record properties sort by UTF-16 key order and integers stay exact",
+      "type": {
+        "kind": "record",
+        "properties": {
+          "b": {
+            "kind": "primitive",
+            "name": "integer"
+          },
+          "a": {
+            "kind": "primitive",
+            "name": "integer"
+          }
+        },
+        "additional_properties": false
+      },
+      "input": {
+        "b": 1,
+        "a": 2
+      },
+      "canonical": {
+        "a": 2,
+        "b": 1
+      },
+      "bytes": "{\"a\":2,\"b\":1}"
+    },
+    {
+      "id": "BENC-005",
+      "description": "Map keys sort and values are typed integers",
+      "type": {
+        "kind": "map",
+        "values": {
+          "kind": "primitive",
+          "name": "integer"
+        }
+      },
+      "input": {
+        "z": 1,
+        "a": 2,
+        "m": 3
+      },
+      "canonical": {
+        "a": 2,
+        "m": 3,
+        "z": 1
+      },
+      "bytes": "{\"a\":2,\"m\":3,\"z\":1}"
+    },
+    {
+      "id": "BENC-006",
+      "description": "Datetime offset converts to UTC",
+      "type": {
+        "kind": "primitive",
+        "name": "datetime"
+      },
+      "input": "2025-01-01T02:00:00+02:00",
+      "canonical": "2025-01-01T00:00:00Z",
+      "bytes": "\"2025-01-01T00:00:00Z\""
+    },
+    {
+      "id": "BENC-007",
+      "description": "Datetime negative offset rolls the date and strips fraction zeros",
+      "type": {
+        "kind": "primitive",
+        "name": "datetime"
+      },
+      "input": "2025-03-01T23:30:15.5000-01:30",
+      "canonical": "2025-03-02T01:00:15.5Z",
+      "bytes": "\"2025-03-02T01:00:15.5Z\""
+    },
+    {
+      "id": "BENC-008",
+      "description": "Time of day with positive offset converts to UTC",
+      "type": {
+        "kind": "primitive",
+        "name": "time"
+      },
+      "input": "23:30:00+01:00",
+      "canonical": "22:30:00Z",
+      "bytes": "\"22:30:00Z\""
+    },
+    {
+      "id": "BENC-009",
+      "description": "Time of day with negative offset rolls over midnight and keeps a trimmed fraction",
+      "type": {
+        "kind": "primitive",
+        "name": "time"
+      },
+      "input": "00:15:30.500-02:00",
+      "canonical": "02:15:30.5Z",
+      "bytes": "\"02:15:30.5Z\""
+    },
+    {
+      "id": "BENC-010",
+      "description": "Time fraction of all zeros is omitted",
+      "type": {
+        "kind": "primitive",
+        "name": "time"
+      },
+      "input": "12:00:00.000Z",
+      "canonical": "12:00:00Z",
+      "bytes": "\"12:00:00Z\""
+    },
+    {
+      "id": "BENC-011",
+      "description": "Date passes through unchanged",
+      "type": {
+        "kind": "primitive",
+        "name": "date"
+      },
+      "input": "2025-12-31",
+      "canonical": "2025-12-31",
+      "bytes": "\"2025-12-31\""
+    },
+    {
+      "id": "BENC-012",
+      "description": "Bytes [0xfb,0xff] encode as unpadded base64url",
+      "type": {
+        "kind": "primitive",
+        "name": "bytes"
+      },
+      "input": "-_8",
+      "canonical": "-_8",
+      "bytes": "\"-_8\""
+    },
+    {
+      "id": "BENC-013",
+      "description": "Padded base64url normalises to unpadded",
+      "type": {
+        "kind": "primitive",
+        "name": "bytes"
+      },
+      "input": "-_8=",
+      "canonical": "-_8",
+      "bytes": "\"-_8\""
+    },
+    {
+      "id": "BENC-014",
+      "description": "Empty bytes encode as empty string",
+      "type": {
+        "kind": "primitive",
+        "name": "bytes"
+      },
+      "input": "",
+      "canonical": "",
+      "bytes": "\"\""
+    },
+    {
+      "id": "BENC-015",
+      "description": "Union index 0 encodes with JCS key order value before variant",
+      "type": {
+        "kind": "union",
+        "variants": [
+          {
+            "kind": "primitive",
+            "name": "boolean"
+          },
+          {
+            "kind": "primitive",
+            "name": "string"
+          }
+        ]
+      },
+      "input": {
+        "variant": 0,
+        "value": true
+      },
+      "canonical": {
+        "variant": 0,
+        "value": true
+      },
+      "bytes": "{\"value\":true,\"variant\":0}"
+    },
+    {
+      "id": "BENC-016",
+      "description": "Union index 1 canonicalises its payload",
+      "type": {
+        "kind": "union",
+        "variants": [
+          {
+            "kind": "primitive",
+            "name": "boolean"
+          },
+          {
+            "kind": "primitive",
+            "name": "string"
+          }
+        ]
+      },
+      "input": {
+        "variant": 1,
+        "value": "hi"
+      },
+      "canonical": {
+        "variant": 1,
+        "value": "hi"
+      },
+      "bytes": "{\"value\":\"hi\",\"variant\":1}"
+    },
+    {
+      "id": "BENC-017",
+      "description": "Record absent property omits the key",
+      "type": {
+        "kind": "record",
+        "properties": {
+          "a": {
+            "kind": "primitive",
+            "name": "null"
+          }
+        },
+        "additional_properties": false
+      },
+      "input": {},
+      "canonical": {},
+      "bytes": "{}"
+    },
+    {
+      "id": "BENC-018",
+      "description": "Record present null stays distinct from absence",
+      "type": {
+        "kind": "record",
+        "properties": {
+          "a": {
+            "kind": "primitive",
+            "name": "null"
+          }
+        },
+        "additional_properties": false
+      },
+      "input": {
+        "a": null
+      },
+      "canonical": {
+        "a": null
+      },
+      "bytes": "{\"a\":null}"
+    },
+    {
+      "id": "BENC-019",
+      "description": "Record with additional_properties canonicalises extra properties as unknown",
+      "type": {
+        "kind": "record",
+        "properties": {},
+        "additional_properties": true
+      },
+      "input": {
+        "z": 1,
+        "a": "x"
+      },
+      "canonical": {
+        "a": "x",
+        "z": 1
+      },
+      "bytes": "{\"a\":\"x\",\"z\":1}"
+    },
+    {
+      "id": "BENC-020",
+      "description": "Tuple elements are canonicalised positionally",
+      "type": {
+        "kind": "tuple",
+        "items": [
+          {
+            "kind": "primitive",
+            "name": "integer"
+          },
+          {
+            "kind": "primitive",
+            "name": "string"
+          }
+        ]
+      },
+      "input": [
+        1,
+        "a"
+      ],
+      "canonical": [
+        1,
+        "a"
+      ],
+      "bytes": "[1,\"a\"]"
+    },
+    {
+      "id": "BENC-021",
+      "description": "ECMAScript number formatting thresholds and -0",
+      "type": {
+        "kind": "array",
+        "items": {
+          "kind": "primitive",
+          "name": "number"
+        }
+      },
+      "input": [
+        0,
+        -0.0,
+        1,
+        1.5,
+        1e+21,
+        1e-07,
+        1e-06,
+        1e+20,
+        1e-06,
+        1e-07,
+        1.2345678901234567e+30,
+        100,
+        1.7976931348623157e+308,
+        5e-324
+      ],
+      "canonical": [
+        0,
+        0,
+        1,
+        1.5,
+        1e+21,
+        1e-07,
+        1e-06,
+        1e+20,
+        1e-06,
+        1e-07,
+        1.2345678901234567e+30,
+        100,
+        1.7976931348623157e+308,
+        5e-324
+      ],
+      "bytes": "[0,0,1,1.5,1e+21,1e-7,0.000001,100000000000000000000,0.000001,1e-7,1.2345678901234567e+30,100,1.7976931348623157e+308,5e-324]"
+    },
+    {
+      "id": "BENC-022",
+      "description": "Integers keep full signed 64-bit precision",
+      "type": {
+        "kind": "array",
+        "items": {
+          "kind": "primitive",
+          "name": "integer"
+        }
+      },
+      "input": [
+        9007199254740993,
+        -9223372036854775808
+      ],
+      "canonical": [
+        9007199254740993,
+        -9223372036854775808
+      ],
+      "bytes": "[9007199254740993,-9223372036854775808]"
+    },
+    {
+      "id": "BENC-023",
+      "description": "Unknown values use JCS escaping while keeping non-ASCII characters raw",
+      "type": {
+        "kind": "unknown"
+      },
+      "input": {
+        "a": "café",
+        "b": [
+          1,
+          true,
+          null
+        ],
+        "ctrl": "\u0000\b\t\n\u000b\"\\é "
+      },
+      "canonical": {
+        "a": "café",
+        "b": [
+          1,
+          true,
+          null
+        ],
+        "ctrl": "\u0000\b\t\n\u000b\"\\é "
+      },
+      "bytes": "{\"a\":\"café\",\"b\":[1,true,null],\"ctrl\":\"\\u0000\\b\\t\\n\\u000b\\\"\\\\é \"}"
+    },
+    {
+      "id": "BENC-024",
+      "description": "Map keys sort by UTF-16 code units, so the emoji sorts before U+E000",
+      "type": {
+        "kind": "map",
+        "values": {
+          "kind": "primitive",
+          "name": "integer"
+        }
+      },
+      "input": {
+        "": 2,
+        "😀": 1
+      },
+      "canonical": {
+        "😀": 1,
+        "": 2
+      },
+      "bytes": "{\"😀\":1,\"\":2}"
+    },
+    {
+      "id": "BENC-025",
+      "description": "Enum value encodes as a JSON string",
+      "type": {
+        "kind": "enum",
+        "values": [
+          "a",
+          "b"
+        ]
+      },
+      "input": "b",
+      "canonical": "b",
+      "bytes": "\"b\""
+    },
+    {
+      "id": "BENC-026",
+      "description": "Literal value must match and encodes as its JSON value",
+      "type": {
+        "kind": "literal",
+        "value": "on"
+      },
+      "input": "on",
+      "canonical": "on",
+      "bytes": "\"on\""
+    },
+    {
+      "id": "BENC-027",
+      "description": "Literal numeric equality accepts 1.0 for literal 1 and encodes as JCS 1",
+      "type": {
+        "kind": "literal",
+        "value": 1
+      },
+      "input": 1.0,
+      "canonical": 1,
+      "bytes": "1"
+    }
+  ],
+  "reject": [
+    {
+      "id": "BENC-X-001",
+      "description": "Duplicate object keys are rejected at parse",
+      "type": {
+        "kind": "unknown"
+      },
+      "raw": "{\"a\":1,\"a\":2}"
+    },
+    {
+      "id": "BENC-X-002",
+      "description": "Decimal exponent is not a decimal string",
+      "type": {
+        "kind": "primitive",
+        "name": "decimal"
+      },
+      "input": "1e2"
+    },
+    {
+      "id": "BENC-X-003",
+      "description": "Decimal leading plus is rejected",
+      "type": {
+        "kind": "primitive",
+        "name": "decimal"
+      },
+      "input": "+1"
+    },
+    {
+      "id": "BENC-X-004",
+      "description": "Decimal leading zero is rejected",
+      "type": {
+        "kind": "primitive",
+        "name": "decimal"
+      },
+      "input": "01"
+    },
+    {
+      "id": "BENC-X-005",
+      "description": "Decimal trailing point is rejected",
+      "type": {
+        "kind": "primitive",
+        "name": "decimal"
+      },
+      "input": "1."
+    },
+    {
+      "id": "BENC-X-006",
+      "description": "Empty decimal is rejected",
+      "type": {
+        "kind": "primitive",
+        "name": "decimal"
+      },
+      "input": ""
+    },
+    {
+      "id": "BENC-X-007",
+      "description": "Bytes reject standard base64 characters",
+      "type": {
+        "kind": "primitive",
+        "name": "bytes"
+      },
+      "input": "+/8"
+    },
+    {
+      "id": "BENC-X-008",
+      "description": "Bytes reject malformed padding",
+      "type": {
+        "kind": "primitive",
+        "name": "bytes"
+      },
+      "input": "-_8=="
+    },
+    {
+      "id": "BENC-X-009",
+      "description": "Non-leap-year February 29 is rejected",
+      "type": {
+        "kind": "primitive",
+        "name": "date"
+      },
+      "input": "2025-02-29"
+    },
+    {
+      "id": "BENC-X-010",
+      "description": "Month 13 is rejected",
+      "type": {
+        "kind": "primitive",
+        "name": "date"
+      },
+      "input": "2025-13-01"
+    },
+    {
+      "id": "BENC-X-011",
+      "description": "Hour 24 is rejected",
+      "type": {
+        "kind": "primitive",
+        "name": "time"
+      },
+      "input": "24:00:00Z"
+    },
+    {
+      "id": "BENC-X-012",
+      "description": "Time requires a zone",
+      "type": {
+        "kind": "primitive",
+        "name": "time"
+      },
+      "input": "12:00:00"
+    },
+    {
+      "id": "BENC-X-013",
+      "description": "Datetime requires a zone",
+      "type": {
+        "kind": "primitive",
+        "name": "datetime"
+      },
+      "input": "2025-01-01T00:00:00"
+    },
+    {
+      "id": "BENC-X-014",
+      "description": "UTC offset hours must be below 24",
+      "type": {
+        "kind": "primitive",
+        "name": "datetime"
+      },
+      "input": "2025-01-01T00:00:00+24:00"
+    },
+    {
+      "id": "BENC-X-015",
+      "description": "Union variant index out of range",
+      "type": {
+        "kind": "union",
+        "variants": [
+          {
+            "kind": "primitive",
+            "name": "boolean"
+          },
+          {
+            "kind": "primitive",
+            "name": "string"
+          }
+        ]
+      },
+      "input": {
+        "variant": 2,
+        "value": true
+      }
+    },
+    {
+      "id": "BENC-X-016",
+      "description": "Union payload fails its variant type",
+      "type": {
+        "kind": "union",
+        "variants": [
+          {
+            "kind": "primitive",
+            "name": "boolean"
+          },
+          {
+            "kind": "primitive",
+            "name": "string"
+          }
+        ]
+      },
+      "input": {
+        "variant": 0,
+        "value": "no"
+      }
+    },
+    {
+      "id": "BENC-X-017",
+      "description": "Union value requires both variant and value",
+      "type": {
+        "kind": "union",
+        "variants": [
+          {
+            "kind": "primitive",
+            "name": "boolean"
+          }
+        ]
+      },
+      "input": {
+        "variant": 0
+      }
+    },
+    {
+      "id": "BENC-X-018",
+      "description": "Record rejects undeclared property when additional_properties is false",
+      "type": {
+        "kind": "record",
+        "properties": {
+          "a": {
+            "kind": "primitive",
+            "name": "integer"
+          }
+        },
+        "additional_properties": false
+      },
+      "input": {
+        "a": 1,
+        "b": 2
+      }
+    },
+    {
+      "id": "BENC-X-019",
+      "description": "Array rejects an element of the wrong type",
+      "type": {
+        "kind": "array",
+        "items": {
+          "kind": "primitive",
+          "name": "integer"
+        }
+      },
+      "input": [
+        1,
+        "x"
+      ]
+    },
+    {
+      "id": "BENC-X-020",
+      "description": "Tuple rejects wrong length",
+      "type": {
+        "kind": "tuple",
+        "items": [
+          {
+            "kind": "primitive",
+            "name": "integer"
+          },
+          {
+            "kind": "primitive",
+            "name": "string"
+          }
+        ]
+      },
+      "input": [
+        1
+      ]
+    },
+    {
+      "id": "BENC-X-021",
+      "description": "Primitive string rejects a number",
+      "type": {
+        "kind": "primitive",
+        "name": "string"
+      },
+      "input": 1
+    },
+    {
+      "id": "BENC-X-022",
+      "description": "Integer outside signed 64-bit range rejects",
+      "type": {
+        "kind": "primitive",
+        "name": "integer"
+      },
+      "input": 9223372036854775808
+    },
+    {
+      "id": "BENC-X-023",
+      "description": "Duration requires an integer",
+      "type": {
+        "kind": "primitive",
+        "name": "duration"
+      },
+      "input": 1.5
+    },
+    {
+      "id": "BENC-X-024",
+      "description": "Non-finite number literal is rejected by the strict parser",
+      "type": {
+        "kind": "primitive",
+        "name": "number"
+      },
+      "raw": "1e999"
+    },
+    {
+      "id": "BENC-X-025",
+      "description": "Non-finite unknown number is rejected",
+      "type": {
+        "kind": "unknown"
+      },
+      "raw": "1e999"
+    },
+    {
+      "id": "BENC-X-026",
+      "description": "Literal value mismatch rejects",
+      "type": {
+        "kind": "literal",
+        "value": "on"
+      },
+      "input": "off"
+    },
+    {
+      "id": "BENC-X-027",
+      "description": "Enum value not listed rejects",
+      "type": {
+        "kind": "enum",
+        "values": [
+          "a",
+          "b"
+        ]
+      },
+      "input": "c"
+    },
+    {
+      "id": "BENC-X-028",
+      "description": "Lone surrogate escape is rejected",
+      "type": {
+        "kind": "primitive",
+        "name": "string"
+      },
+      "raw": "\"\\ud800\""
+    }
+  ],
+  "rejectTypes": [
+    {
+      "id": "BENC-T-001",
+      "description": "Enum duplicate values",
+      "type": {
+        "kind": "enum",
+        "values": [
+          "a",
+          "a"
+        ]
+      }
+    },
+    {
+      "id": "BENC-T-002",
+      "description": "Union has no variants",
+      "type": {
+        "kind": "union",
+        "variants": []
+      }
+    },
+    {
+      "id": "BENC-T-003",
+      "description": "Record missing additional_properties",
+      "type": {
+        "kind": "record",
+        "properties": {}
+      }
+    },
+    {
+      "id": "BENC-T-004",
+      "description": "Array missing items",
+      "type": {
+        "kind": "array"
+      }
+    },
+    {
+      "id": "BENC-T-005",
+      "description": "Unknown kind",
+      "type": {
+        "kind": "mystery"
+      }
+    },
+    {
+      "id": "BENC-T-006",
+      "description": "Unknown primitive name",
+      "type": {
+        "kind": "primitive",
+        "name": "symbol"
+      }
+    },
+    {
+      "id": "BENC-T-007",
+      "description": "Extra field on primitive type expression",
+      "type": {
+        "kind": "primitive",
+        "name": "string",
+        "extra": 1
+      }
+    },
+    {
+      "id": "BENC-T-008",
+      "description": "Empty enum",
+      "type": {
+        "kind": "enum",
+        "values": []
+      }
+    }
+  ],
+  "digests": [
+    {
+      "id": "BENC-D-001",
+      "description": "Top-level digest is omitted and field order does not matter",
+      "definitions": [
+        {
+          "version": "1.0.0",
+          "id": "org.example.gauge",
+          "name": "Gauge",
+          "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "name": "Gauge",
+          "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "version": "1.0.0",
+          "id": "org.example.gauge"
+        }
+      ],
+      "digest": "sha256:eb6093784adf8c95fa1d0e4f43f8b2655877598f061c771d5e8aaf5d9b2afef4"
+    },
+    {
+      "id": "BENC-D-002",
+      "description": "Non-ASCII strings are hashed as raw UTF-8",
+      "definitions": [
+        {
+          "note": "café",
+          "id": "org.example.note",
+          "version": "1.0.0"
+        }
+      ],
+      "digest": "sha256:7362df69ea89f758e67bad365ac4020a4cd2db4172e296333aa8f0cf4aa8a1dc"
+    },
+    {
+      "id": "BENC-D-003",
+      "description": "Nested DefRef digests are retained in the preimage",
+      "definitions": [
+        {
+          "version": "1.0.0",
+          "id": "org.example.tpl",
+          "blueprint": {
+            "id": "org.example.button",
+            "version": "1.0.0",
+            "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          },
+          "digest": "sha256:9999999999999999999999999999999999999999999999999999999999999999"
+        }
+      ],
+      "digest": "sha256:ad0cee9312b1a60faf35349ab0aa7f3574baced420bbfa8e12d1b63d68e3983b"
+    }
+  ]
+}

@@ -326,8 +326,8 @@ which matches the current state.
   schema table text, decisions page (0013 and 0014), crew/auction design-direction caveats,
   runtime-visual definitions, and the foundations framing were updated. `decisions.html` now
   covers D-048–D-066.
-- **Guide-drift guards** — `scripts/check_specs.py` now also checks stale concept-page patterns
-  and decision-log coverage.
+- **Guide-drift guards** — the conformance suite checks stale concept-page patterns and
+  decision-log coverage.
 - **Second follow-up (decision 0015, D-067–D-071):** added BTS, BVS, BFX, BPR, and BENC draft
   specifications; multi-entity authority scopes; step idempotency; definition resolution and
   versioning; canonical encoding; effect declarations and completion envelopes; executable schema
@@ -338,3 +338,9 @@ which matches the current state.
   `scripts/check_operation_vectors.py` covering OP-1…OP-4 (`save_as`, `instantiate`, `fork`,
   operation authority). Remaining: real JS/WASM adapter modules, auction fixtures, formal
   ratification, and A1/A2 repositories.
+- **Fourth follow-up (TypeScript + Effect conformance):** replaced the Python reference harness
+  with `conformance/` (Effect Schema for BTS types, strict JSON, Effect-based test suite and
+  Ajv schema checks). Added `fixtures/benc-vectors.json` with normalisation, rejection, type and
+  definition-digest vectors; ported schema/validator/runtime/operation and document-drift checks
+  to TypeScript with parity across all previous vectors. Python scripts removed; CI runs
+  `pnpm check`. Remaining as above.

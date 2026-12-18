@@ -182,12 +182,11 @@ flowchart TB
     <strong>BTS</strong> (value types), <strong>BVS</strong> (value stabilisation/compute),
     <strong>BFX</strong> (effects), <strong>BPR</strong> (wire protocol, operations, step ABI,
     sessions/views), and <strong>BENC</strong> (canonical encoding/digests) alongside BCM, BPS, and
-    BCS. The repository also carries executable schema/validator/runtime/template-operation
-    conformance checks (<code>scripts/check_specs.py</code>,
-    <code>scripts/check_runtime_vectors.py</code>, <code>scripts/check_operation_vectors.py</code>).
-    What remains is largely ratification, real JS/WASM adapter modules, and auction-specific
-    fixtures. Where the old v0.1 documents disagree with the current specifications, the
-    specifications win.</p>
+    BCS. The repository also carries an executable TypeScript + Effect reference oracle
+    (<code>conformance/</code>, run with <code>pnpm check</code>) covering BENC, schema, validator,
+    runtime, and template-operation conformance vectors. What remains is largely
+    ratification, real JS/WASM adapter modules, and auction-specific fixtures. Where the old
+    v0.1 documents disagree with the current specifications, the specifications win.</p>
   </div>
 
   <div class="next">

@@ -50,18 +50,20 @@ document says so in its header.
 11. [`schema/0001-minimal-model.md`](schema/0001-minimal-model.md) — the derived model, with a
     traceability table and a list of what was deliberately cut.
 12. [`schema/blockies-0.schema.json`](schema/blockies-0.schema.json),
-    [`schema/fixtures/schema-mutations.json`](schema/fixtures/schema-mutations.json), and
+    [`schema/fixtures/`](schema/fixtures/), and
     [`schema/0002-conformance-fixtures.md`](schema/0002-conformance-fixtures.md) — the machine
-    schema, executable schema mutations, and the fixture vectors.
+    schema, executable schema/validator/BENC vectors, and the fixture vectors; the
+    TypeScript + Effect reference oracle and test suite live in [`conformance/`](conformance/).
 13. [`performance/0001-bottleneck-analysis.md`](performance/0001-bottleneck-analysis.md) — where a
     conforming implementation will be slow, by layer, with the technique that removes each cost.
 
 ## What is still missing
 
 - **Ratification.** BCM, BPS, BCS, BTS, BVS, BFX, BPR, and BENC are draft normative documents.
-- **Real adapter modules.** Schema mutations, VAL-001…043, RT-A/B/C/D/E/V, and OP-1…OP-4 template
-  operations are executable against the Python reference harnesses; production JS/WASM adapter
-  modules, auction-specific fixtures, and A1/A2 repositories remain future work.
+- **Real adapter modules.** Schema mutations, BENC, VAL-001…043, RT-A/B/C/D/E/V, and OP-1…OP-4
+  template operations are executable against the TypeScript + Effect reference oracle in
+  `conformance/`; production JS/WASM adapter modules, auction-specific fixtures, and A1/A2
+  repositories remain future work.
 - **An ontology glossary.** The vocabulary is consistent across the documents but has no single
   alphabetical Markdown reference (the HTML glossary is close).
 - **World policy editor.** A3 tooling for editing roles/grants is still undesigned.
@@ -90,10 +92,10 @@ levels; a repository should be created only when a level has something to build.
 - A claim that changes behaviour must name the level (A0–A6) it belongs to.
 - Anything described as a state must appear in the FSM inventory with an owner and a
   transition authority, or it is a derived projection and must be labelled as one.
-- Run `python3 scripts/check_specs.py`, `python3 scripts/check_runtime_vectors.py`, and
-  `python3 scripts/check_operation_vectors.py` before committing. CI runs all three to verify
-  requirement IDs, cross-references, schema examples/mutations, validator vectors, guide drift,
-  runtime vectors, and template operations.
+- Run `pnpm --dir conformance check` before committing (or `pnpm check` inside `conformance/`).
+  CI runs the same TypeScript + Effect suite to verify requirement IDs, cross-references, schema
+  examples/mutations, BENC vectors, validator vectors, guide drift, runtime vectors, and template
+  operations.
 
 ## Amendments to the handoff
 

@@ -14,8 +14,7 @@ Three levels, reported separately. A schema pass says nothing about runtime conf
 
 `examples/trace-a.json` is the grouping-origin example; `examples/template-gauge.json` carries a
 positive Composite definition; `examples/template-origin.json` is a positive template-origin
-Composite. Runtime `save_as`/`instantiate`/`fork` operation vectors still need adapter-level
-fixtures.
+Composite. `fixtures/benc-vectors.json` carries the canonical-encoding vectors.
 
 ## Schema vectors
 
@@ -24,7 +23,8 @@ fixtures.
 
 **Negative** — each must be rejected by the schema alone. These mutations are executable: they
 are encoded in `fixtures/schema-mutations.json` relative to `examples/trace-a.json`, and
-`scripts/check_specs.py` asserts every one is rejected when `jsonschema` is installed.
+`conformance/test/validator.test.ts` asserts every one is rejected by Ajv (JSON Schema 2020-12)
+and every positive example is accepted.
 
 | ID | Mutation | Rejected because |
 |---|---|---|
@@ -98,9 +98,24 @@ retired or derived concept has been reintroduced.
 | VAL-043 | A fold whose explicit `resultType` does not match its derived result type | Reject (BVS V-16) |
 
 Executable validator vectors: `fixtures/validator-mutations.json`, run by
-`scripts/validator.py` (`validate_world`, `authorize_command`) and asserted by
-`scripts/check_specs.py`. VAL-041 is a command-authority vector; the rest are document mutations
-of `trace-a.json`, `template-gauge.json`, or `template-origin.json`.
+`conformance/src/validator.ts` (`validateWorld`, `authorizeCommand`) and asserted by
+`conformance/test/validator.test.ts`. VAL-041 is a command-authority vector; the rest are document
+mutations of `trace-a.json`, `template-gauge.json`, or `template-origin.json`.
+
+## BENC vectors
+
+`fixtures/benc-vectors.json` is the language-neutral canonical-encoding suite, executed by
+`conformance/test/benc.test.ts` against `conformance/src/benc.ts`:
+
+- **Normalise** — type-directed canonical data forms and JCS bytes for decimals, bytes, dates,
+  times, datetimes, records, maps, tuples, unions, enums, literals, unknown values, UTF-16 key
+  ordering, ECMAScript number formatting and signed 64-bit integers. Each vector also checks N-3
+  idempotence.
+- **Reject** — invalid decimals/bytes/date-time values, strict JSON duplicate keys, lone
+  surrogates, non-finite numbers, union/record/array/tuple type failures and i64 range errors.
+- **Reject types** — malformed BTS type expressions checked through Effect Schema.
+- **Digests** — definition digests omit the top-level `digest`, ignore field order, retain nested
+  `DefRef` digests, and hash non-ASCII strings as raw UTF-8.
 
 ## Runtime vectors
 
@@ -242,8 +257,9 @@ then    the event arrives at Finance's public alias, never an internal port
 
 ## Operation vectors
 
-`scripts/check_operation_vectors.py` executes BCS template operations via
-`scripts/document_ops.py` and validates the resulting Worlds:
+`conformance/test/operation-vectors.test.ts` executes BCS template operations via
+`conformance/src/document-ops.ts` and validates the resulting Worlds with both the reference
+validator and JSON Schema:
 
 - **OP-1 `save_as`** — a grouping saves to an embedded Composite definition with local nodes,
   roles, Blueprint refs, initial config, alias/fold/presentation rewrites, and no child identities;
@@ -275,17 +291,20 @@ read_committed(world)                            -> generation snapshot
 read_trace(transaction)                          -> ordered phase events
 ```
 
-Executable implementations of the harness for this repository live in `scripts/`:
+Executable implementations of the harness for this repository live in `conformance/`, a
+TypeScript + Effect workspace. The JSON fixtures remain the language-neutral contract; the
+TypeScript package is the reference oracle:
 
-- `scripts/validator.py` — `validate_world`, `authorize_event`, `authorize_command`.
-- `scripts/runtime_harness.py` — deterministic reference runtime harness (behaviours supplied by
-  Python stand-ins for adapters).
-- `scripts/check_runtime_vectors.py` — runs RT-A-1/A-2/A-3, RT-B-1/B-2, RT-C-1/C-2, RT-D-1,
-  RT-E-1/E-2/E-3, and RT-V-1.
-- `scripts/check_specs.py` — schema examples/mutations, validator vectors, requirement/reference
-  and guide-drift checks.
-- `scripts/document_ops.py` / `scripts/check_operation_vectors.py` — reference `save_as`,
-  `instantiate`, and `fork` operations with OP-1…OP-4 assertions.
+- `conformance/src/strict-json.ts` — strict JSON parser/DOM preserving 64-bit integers and
+  rejecting duplicate keys, lone surrogates and non-finite numbers.
+- `conformance/src/bts.ts` — BTS type expression grammar modelled with Effect Schema.
+- `conformance/src/benc.ts` — pure BENC canonical data forms, JCS bytes and definition digests.
+- `conformance/src/validator.ts` — `validateWorld`, `authorizeEvent`, `authorizeCommand`.
+- `conformance/src/document-ops.ts` — reference `saveAs`, `instantiate`, `fork`.
+- `conformance/src/runtime-harness.ts` — deterministic reference runtime harness with real
+  JavaScript step/reducer/compute functions standing in for adapter modules.
+- `conformance/test/*.test.ts` — runs BENC, SCH, VAL, OP, RT, requirement/reference, schema and
+  guide-drift checks via `pnpm check` (or `pnpm --dir conformance check` from the docs root).
 
 Traces must exclude wall-clock time, thread ids, and memory addresses. Event ids, route ids,
 run ids, entity ids, and generation numbers are retained.
