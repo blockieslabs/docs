@@ -70,9 +70,10 @@ document says so in its header.
   policy editor). The `auction-midnight.json` example and `conformance/test/auction.test.ts` cover role-scoped
   bidding, low bids, sold lots, anti-sniping, public-alias dispatch, stale grant/membership-change
   rejection and payment success/decline/duplicate completion; host tests cover public-lens
-  redaction. The adapters package also carries a deterministic metered WASM step engine. Still
-  open: production WASM module tooling/instrumentation, remaining auction vectors, richer client
-  UI polish, and formal ratification.
+  redaction. The adapters package also carries a deterministic metered WASM step engine and WAT fuel
+  instrumentation/build tooling (`blockies-wasm-step`). Still open: binary instrumentation for
+  compiled Rust/C WASM modules, remaining auction vectors, richer client UI polish, and formal
+  ratification.
 - **An ontology glossary.** The vocabulary is consistent across the documents but has no single
   alphabetical Markdown reference (the HTML glossary is close).
 - **World policy editor UI.** A3 validated policy editing lives in `blockieslabs/host`
