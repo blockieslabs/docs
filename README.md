@@ -66,8 +66,9 @@ document says so in its header.
   `ops`, `engine`, `wasm`), A2 in `blockieslabs/adapters` (Effect Schema step ABI, QuickJS sandbox
   runner, post-commit effect executor), and A3 in `blockieslabs/host` (single-writer loop, memory
   and SQLite stores, view/grant filtering, effect recovery, and concrete `WasmCorePort` wiring to
-  the Rust WASM handle with JS adapter callbacks); A4 renderers/clients, WASM adapter modules,
-  and auction-specific fixtures remain future work.
+  the Rust WASM handle with JS adapter callbacks), and A4 in `blockieslabs/render` (read-only
+  renderer contract, digest-pinned registry, scene composition and SVG preview); A5 clients/CLI,
+  WASM adapter modules, and auction-specific fixtures remain future work.
 - **An ontology glossary.** The vocabulary is consistent across the documents but has no single
   alphabetical Markdown reference (the HTML glossary is close).
 - **World policy editor.** A3 tooling for editing roles/grants is still undesigned.
