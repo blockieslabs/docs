@@ -14,11 +14,36 @@ function roles(...names: string[]): Set<string> {
 function auctionBehaviors() {
   return behaviors({
     steps: {
-      "auction.proc.lot": (snapshot: any) => ({
-        state: snapshot.state + 1,
-        publish: { price: snapshot.state + 1 },
-        wait: { reason: "inbox" },
-      }),
+      "auction.proc.lot": (snapshot: any) => {
+        const state = structuredClone(snapshot.state);
+        const bid = (snapshot.inbox as any[]).find((item) => item.port === "bid");
+        if (!bid) {
+          return { state, publish: { price: state.highBid }, wait: { reason: "inbox" } };
+        }
+        if (state.status !== "open") {
+          state.lastBidStatus = "closed";
+          return { state, publish: { price: state.highBid }, wait: { reason: "inbox" } };
+        }
+        const payload = bid.payload ?? {};
+        const minimum = Math.max(
+          state.minBid,
+          state.highBid === 0
+            ? state.minBid
+            : state.highBid + (snapshot.config?.minIncrement ?? 10),
+        );
+        if (typeof payload.amount !== "number" || payload.amount < minimum) {
+          state.lastBidStatus = "too_low";
+          return { state, publish: { price: state.highBid }, wait: { reason: "inbox" } };
+        }
+        state.highBid = payload.amount;
+        state.bidder = String(payload.bidder ?? "");
+        state.bids += 1;
+        state.lastBidStatus = "accepted";
+        if (typeof payload.atTick === "number" && payload.atTick >= state.closesAt - 30) {
+          state.closesAt += 30;
+        }
+        return { state, publish: { price: state.highBid }, wait: { reason: "inbox" } };
+      },
       "auction.proc.pay": (snapshot: any) => {
         const ports = (snapshot.inbox as any[]).map((item) => item.port);
         const state = snapshot.state + 1;
@@ -31,12 +56,21 @@ function auctionBehaviors() {
             wait: { reason: "inbox" },
           };
         }
-        return { state, publish: { settled: true }, wait: { reason: "inbox" } };
+        const result = (snapshot.inbox as any[]).find((item) => item.port === "payment_result");
+        return {
+          state,
+          publish: { settled: result?.payload?.status === "ok" },
+          wait: { reason: "inbox" },
+        };
       },
       "auction.proc.captain": (snapshot: any) => ({
         state: snapshot.state + 1,
         dispatch: [
-          { to: { composite: "lot42Widget" }, port: "bid", payload: {} },
+          {
+            to: { composite: "lot42Widget" },
+            port: "bid",
+            payload: { bidder: "alice", amount: 150, atTick: 95 },
+          },
         ],
         wait: { reason: "inbox" },
       }),
@@ -75,7 +109,7 @@ describe("Midnight Auction fixture", () => {
       {
         id: "bid-1",
         endpoint: { composite: "lot42Widget", alias: "bid" },
-        payload: {},
+        payload: { bidder: "alice", amount: 120, atTick: 80 },
         origin: "bidder",
       },
       roles("bidder"),
@@ -83,19 +117,21 @@ describe("Midnight Auction fixture", () => {
     expect(outcome.status).toBe("committed");
     expect(outcome.generation).toBe(1);
     const committed = rt.readCommitted();
-    expect(committed.runs.R_lot42.state).toBe(1);
     expect(committed.runs.R_lot42.status).toBe("waiting");
+    expect(committed.runs.R_lot42.state).toMatchObject({
+      highBid: 120,
+      bidder: "alice",
+      bids: 1,
+      lastBidStatus: "accepted",
+      closesAt: 130,
+    });
     const evaluator = new ValueEvaluator(committed, rt.processOutputs, rt.behaviors);
     expect(
       evaluator.resolveEndpoint({ composite: "lot42Widget", alias: "price" }),
-    ).toEqual(["available", 1]);
+    ).toEqual(["available", 120]);
     expect(
       evaluator.resolveEndpoint({ composite: "auctionDesk", alias: "price" }),
-    ).toEqual(["available", 1]);
-    expect(evaluator.resolveEndpoint({ composite: "auctionDesk", alias: "price" })).not.toEqual([
-      "available",
-      2,
-    ]);
+    ).toEqual(["available", 120]);
   });
 
   it("dispatches the Captain's tick through the lot public alias, never an internal port", () => {
@@ -116,8 +152,8 @@ describe("Midnight Auction fixture", () => {
     expect(dispatchTrace[0].endpoint).toEqual({ composite: "lot42Widget", alias: "bid" });
     const committed = rt.readCommitted();
     expect(committed.runs.R_captain.state).toBe(1);
-    expect(committed.runs.R_lot42.state).toBe(1);
-    expect(committed.runs.R_lot43.state).toBe(0);
+    expect(committed.runs.R_lot42.state).toMatchObject({ highBid: 150, bids: 1 });
+    expect(committed.runs.R_lot43.state).toMatchObject({ highBid: 0, bids: 0 });
   });
 
   it("rejects a manager grant with a stale designation epoch", () => {
@@ -160,5 +196,111 @@ describe("Midnight Auction fixture", () => {
     expect(duplicate.status).toBe("duplicate_ignored");
     expect(duplicate.generation).toBe(2);
     expect(rt.readCommitted().runs.R_pay.state).toBe(2);
+  });
+
+  it("rejects a low bid without changing the high bid", () => {
+    const rt = new Runtime(auctionWorld(), auctionBehaviors());
+    const outcome = rt.submitEvent(
+      {
+        id: "bid-low",
+        endpoint: { composite: "lot42Widget", alias: "bid" },
+        payload: { bidder: "bob", amount: 90, atTick: 10 },
+        origin: "bidder",
+      },
+      roles("bidder"),
+    );
+    expect(outcome.status).toBe("committed");
+    const state = rt.readCommitted().runs.R_lot42.state;
+    expect(state).toMatchObject({
+      highBid: 0,
+      bids: 0,
+      lastBidStatus: "too_low",
+      closesAt: 100,
+    });
+  });
+
+  it("extends the closing time on an anti-sniping bid", () => {
+    const rt = new Runtime(auctionWorld(), auctionBehaviors());
+    rt.submitEvent(
+      {
+        id: "bid-1",
+        endpoint: { composite: "lot42Widget", alias: "bid" },
+        payload: { bidder: "alice", amount: 120, atTick: 80 },
+        origin: "bidder",
+      },
+      roles("bidder"),
+    );
+    expect(rt.readCommitted().runs.R_lot42.state.closesAt).toBe(130);
+    rt.submitEvent(
+      {
+        id: "bid-2",
+        endpoint: { composite: "lot42Widget", alias: "bid" },
+        payload: { bidder: "bob", amount: 130, atTick: 110 },
+        origin: "bidder",
+      },
+      roles("bidder"),
+    );
+    const state = rt.readCommitted().runs.R_lot42.state;
+    expect(state).toMatchObject({
+      highBid: 130,
+      bidder: "bob",
+      bids: 2,
+      lastBidStatus: "accepted",
+      closesAt: 160,
+    });
+  });
+
+  it("rejects a bid on a closed lot", () => {
+    const doc = auctionWorld();
+    doc.runs.R_lot43.state.status = "sold";
+    const rt = new Runtime(doc, auctionBehaviors());
+    const outcome = rt.submitEvent(
+      {
+        id: "bid-closed",
+        endpoint: { composite: "lot43Widget", alias: "bid" },
+        payload: { bidder: "bob", amount: 500, atTick: 10 },
+        origin: "bidder",
+      },
+      roles("bidder"),
+    );
+    expect(outcome.status).toBe("committed");
+    expect(rt.readCommitted().runs.R_lot43.state).toMatchObject({
+      status: "sold",
+      highBid: 0,
+      bids: 0,
+      lastBidStatus: "closed",
+    });
+  });
+
+  it("publishes an unsuccessful settlement for a declined payment", () => {
+    const rt = new Runtime(auctionWorld(), auctionBehaviors(), ["payment.authorize"]);
+    rt.submitEvent(
+      {
+        id: "charge-1",
+        endpoint: { blockie: "settlement42", port: "on_charge" },
+        payload: {},
+        origin: "auctioneer",
+      },
+      roles("auctioneer"),
+    );
+    const request = rt.takeOutbox()[0];
+    const declined = rt.deliverEffectCompletion(request, "error", null, "declined");
+    expect(declined.status).toBe("committed");
+    const committed = rt.readCommitted();
+    expect(committed.runs.R_pay.state).toBe(2);
+    const evaluator = new ValueEvaluator(committed, rt.processOutputs, rt.behaviors);
+    expect(
+      evaluator.resolveEndpoint({ composite: "lot42Widget", alias: "settled" }),
+    ).toEqual(["available", false]);
+  });
+
+  it("rejects a manager grant after membership changes", () => {
+    const changed = auctionWorld();
+    changed.composites.auctionDesk.members = changed.composites.auctionDesk.members.filter(
+      (edge: any) => edge.entity.composite !== "lot42Widget",
+    );
+    const diagnostics = validateWorld(changed);
+    expect(diagnostics.length).toBeGreaterThan(0);
+    expect(diagnostics.some((d) => d.code === "E_INVARIANT")).toBe(true);
   });
 });

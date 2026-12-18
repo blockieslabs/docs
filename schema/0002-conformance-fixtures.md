@@ -15,7 +15,8 @@ Three levels, reported separately. A schema pass says nothing about runtime conf
 `examples/trace-a.json` is the grouping-origin example; `examples/template-gauge.json` carries a
 positive Composite definition; `examples/template-origin.json` is a positive template-origin
 Composite; `examples/auction-midnight.json` is the auction scenario World (nested lot/desk
-Composites, Captain dispatch grant, payment effect, role-scoped bidding).
+Composites, Captain dispatch grant, payment effect, role-scoped bidding, lot state with
+minimum bid / anti-sniping closesAt / lastBidStatus).
 `fixtures/benc-vectors.json` carries the canonical-encoding vectors.
 
 ## Schema vectors

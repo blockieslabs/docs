@@ -91,18 +91,74 @@
           },
           "state": {
             "type": {
-              "kind": "primitive",
-              "name": "integer"
+              "kind": "record",
+              "properties": {
+                "status": {
+                  "kind": "enum",
+                  "values": [
+                    "open",
+                    "closing",
+                    "sold",
+                    "unsold",
+                    "payment_failed"
+                  ]
+                },
+                "minBid": {
+                  "kind": "primitive",
+                  "name": "integer"
+                },
+                "highBid": {
+                  "kind": "primitive",
+                  "name": "integer"
+                },
+                "bidder": {
+                  "kind": "primitive",
+                  "name": "string"
+                },
+                "bids": {
+                  "kind": "primitive",
+                  "name": "integer"
+                },
+                "closesAt": {
+                  "kind": "primitive",
+                  "name": "integer"
+                },
+                "lastBidStatus": {
+                  "kind": "enum",
+                  "values": [
+                    "none",
+                    "accepted",
+                    "too_low",
+                    "closed"
+                  ]
+                }
+              },
+              "additional_properties": false
             },
-            "initial": 0
+            "initial": {
+              "status": "open",
+              "minBid": 100,
+              "highBid": 0,
+              "bidder": "",
+              "bids": 0,
+              "closesAt": 100,
+              "lastBidStatus": "none"
+            }
           },
           "config": {
             "type": {
               "kind": "record",
-              "properties": {},
+              "properties": {
+                "minIncrement": {
+                  "kind": "primitive",
+                  "name": "integer"
+                }
+              },
               "additional_properties": false
             },
-            "defaults": {}
+            "defaults": {
+              "minIncrement": 10
+            }
           },
           "ports": [
             {
@@ -111,7 +167,20 @@
               "kind": "event",
               "type": {
                 "kind": "record",
-                "properties": {},
+                "properties": {
+                  "bidder": {
+                    "kind": "primitive",
+                    "name": "string"
+                  },
+                  "amount": {
+                    "kind": "primitive",
+                    "name": "integer"
+                  },
+                  "atTick": {
+                    "kind": "primitive",
+                    "name": "integer"
+                  }
+                },
                 "additional_properties": false
               },
               "claimable": true
@@ -280,8 +349,49 @@
           "version": "1.0.0",
           "digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
           "stateType": {
-            "kind": "primitive",
-            "name": "integer"
+            "kind": "record",
+            "properties": {
+              "status": {
+                "kind": "enum",
+                "values": [
+                  "open",
+                  "closing",
+                  "sold",
+                  "unsold",
+                  "payment_failed"
+                ]
+              },
+              "minBid": {
+                "kind": "primitive",
+                "name": "integer"
+              },
+              "highBid": {
+                "kind": "primitive",
+                "name": "integer"
+              },
+              "bidder": {
+                "kind": "primitive",
+                "name": "string"
+              },
+              "bids": {
+                "kind": "primitive",
+                "name": "integer"
+              },
+              "closesAt": {
+                "kind": "primitive",
+                "name": "integer"
+              },
+              "lastBidStatus": {
+                "kind": "enum",
+                "values": [
+                  "none",
+                  "accepted",
+                  "too_low",
+                  "closed"
+                ]
+              }
+            },
+            "additional_properties": false
           },
           "host": {
             "claims": [
@@ -389,8 +499,18 @@
         "version": "1.0.0",
         "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
       },
-      "config": {},
-      "state": 0
+      "config": {
+        "minIncrement": 10
+      },
+      "state": {
+        "status": "open",
+        "minBid": 100,
+        "highBid": 0,
+        "bidder": "",
+        "bids": 0,
+        "closesAt": 100,
+        "lastBidStatus": "none"
+      }
     },
     "lotPhoto42": {
       "id": "lotPhoto42",
@@ -429,8 +549,18 @@
         "version": "1.0.0",
         "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
       },
-      "config": {},
-      "state": 0
+      "config": {
+        "minIncrement": 10
+      },
+      "state": {
+        "status": "open",
+        "minBid": 100,
+        "highBid": 0,
+        "bidder": "",
+        "bids": 0,
+        "closesAt": 100,
+        "lastBidStatus": "none"
+      }
     },
     "lotPhoto43": {
       "id": "lotPhoto43",
@@ -497,7 +627,20 @@
           "kind": "event",
           "type": {
             "kind": "record",
-            "properties": {},
+            "properties": {
+              "bidder": {
+                "kind": "primitive",
+                "name": "string"
+              },
+              "amount": {
+                "kind": "primitive",
+                "name": "integer"
+              },
+              "atTick": {
+                "kind": "primitive",
+                "name": "integer"
+              }
+            },
             "additional_properties": false
           },
           "refs": [
@@ -587,7 +730,20 @@
           "kind": "event",
           "type": {
             "kind": "record",
-            "properties": {},
+            "properties": {
+              "bidder": {
+                "kind": "primitive",
+                "name": "string"
+              },
+              "amount": {
+                "kind": "primitive",
+                "name": "integer"
+              },
+              "atTick": {
+                "kind": "primitive",
+                "name": "integer"
+              }
+            },
             "additional_properties": false
           },
           "refs": [
@@ -711,7 +867,15 @@
         "reason": "inbox"
       },
       "ack": "unacknowledged",
-      "state": 0,
+      "state": {
+        "status": "open",
+        "minBid": 100,
+        "highBid": 0,
+        "bidder": "",
+        "bids": 0,
+        "closesAt": 100,
+        "lastBidStatus": "none"
+      },
       "inbox": []
     },
     "R_lot43": {
@@ -727,7 +891,15 @@
         "reason": "inbox"
       },
       "ack": "unacknowledged",
-      "state": 0,
+      "state": {
+        "status": "open",
+        "minBid": 100,
+        "highBid": 0,
+        "bidder": "",
+        "bids": 0,
+        "closesAt": 100,
+        "lastBidStatus": "none"
+      },
       "inbox": []
     },
     "R_pay": {
