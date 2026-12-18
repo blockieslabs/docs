@@ -71,12 +71,12 @@ document says so in its header.
   bidding, low bids, sold lots, anti-sniping, public-alias dispatch, stale grant/membership-change
   rejection and payment success/decline/duplicate completion; host tests cover public-lens
   redaction. The adapters package also carries a deterministic metered WASM step engine. Still
-  open: production WASM module tooling/instrumentation, remaining auction vectors, richer
-  UI/visual policy editor, and formal ratification.
+  open: production WASM module tooling/instrumentation, remaining auction vectors, richer client
+  UI polish, and formal ratification.
 - **An ontology glossary.** The vocabulary is consistent across the documents but has no single
   alphabetical Markdown reference (the HTML glossary is close).
-- **World policy editor UI.** A3 policy editing now exists as a validated API in `blockieslabs/host`
-  (`policy-editor.ts`); a visual editor remains undesigned.
+- **World policy editor UI.** A3 validated policy editing lives in `blockieslabs/host`
+  (`policy-editor.ts`) and the clients browser demo provides a visual role/grant editor over it.
 
 ## Repository plan
 
