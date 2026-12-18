@@ -62,8 +62,9 @@ document says so in its header.
 - **Ratification.** BCM, BPS, BCS, BTS, BVS, BFX, BPR, and BENC are draft normative documents.
 - **Real adapter modules.** Schema mutations, BENC, VAL-001…043, RT-A/B/C/D/E/V, and OP-1…OP-4
   template operations are executable against the TypeScript + Effect reference oracle in
-  `conformance/`; production JS/WASM adapter modules, auction-specific fixtures, and A1/A2
-  repositories remain future work.
+  `conformance/`. The A1 Rust core has started in `blockieslabs/core` (`bts`, `benc`, `validate`,
+  `ops`); the transaction engine/WASM binding, production JS/WASM adapter modules, auction-specific
+  fixtures, and A2 repositories remain future work.
 - **An ontology glossary.** The vocabulary is consistent across the documents but has no single
   alphabetical Markdown reference (the HTML glossary is close).
 - **World policy editor.** A3 tooling for editing roles/grants is still undesigned.
