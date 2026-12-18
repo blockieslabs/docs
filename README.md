@@ -67,10 +67,12 @@ document says so in its header.
   `WasmCorePort` and a validated policy editor API); A4 in `blockieslabs/render` (read-only
   renderer contract, digest-pinned registry, scene composition, SVG preview); and A5 in
   `blockieslabs/clients` (runnable CLI plus a browser demo over web-target WASM, renderers and the
-  policy editor). The `auction-midnight.json` example and `conformance/test/auction.test.ts` cover
-  the first auction scenarios. The adapters package also carries a deterministic metered WASM step engine. Still open: production
-  WASM module tooling/instrumentation, remaining auction vectors, richer UI/visual policy editor,
-  and formal ratification.
+  policy editor). The `auction-midnight.json` example and `conformance/test/auction.test.ts` cover role-scoped
+  bidding, low bids, sold lots, anti-sniping, public-alias dispatch, stale grant/membership-change
+  rejection and payment success/decline/duplicate completion; host tests cover public-lens
+  redaction. The adapters package also carries a deterministic metered WASM step engine. Still
+  open: production WASM module tooling/instrumentation, remaining auction vectors, richer
+  UI/visual policy editor, and formal ratification.
 - **An ontology glossary.** The vocabulary is consistent across the documents but has no single
   alphabetical Markdown reference (the HTML glossary is close).
 - **World policy editor UI.** A3 policy editing now exists as a validated API in `blockieslabs/host`
