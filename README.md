@@ -60,16 +60,16 @@ document says so in its header.
 ## What is still missing
 
 - **Ratification.** BCM, BPS, BCS, BTS, BVS, BFX, BPR, and BENC are draft normative documents.
-- **Real adapter modules.** Schema mutations, BENC, VAL-001…043, RT-A/B/C/D/E/V, and OP-1…OP-4
-  template operations are executable against the TypeScript + Effect reference oracle in
-  `conformance/`. The A1 Rust core has started in `blockieslabs/core` (`bts`, `benc`, `schema`, `validate`,
-  `ops`, `engine`, `wasm`), A2 in `blockieslabs/adapters` (Effect Schema step ABI, QuickJS sandbox
-  runner, post-commit effect executor), and A3 in `blockieslabs/host` (single-writer loop, memory
-  and SQLite stores, view/grant filtering, effect recovery, and concrete `WasmCorePort` wiring to
-  the Rust WASM handle with JS adapter callbacks), A4 in `blockieslabs/render` (read-only renderer contract, digest-pinned registry, scene
-  composition and SVG preview), and A5 in `blockieslabs/clients` (runnable CLI demo wiring QuickJS
-  step → WASM core → host → renderer → SVG); real WASM adapter modules, auction-specific fixtures,
-  and a World policy editor remain future work.
+- **Remaining implementation work.** The A1 Rust core lives in `blockieslabs/core` (`bts`, `benc`,
+  `schema`, `validate`, `ops`, `engine`, `wasm`); A2 in `blockieslabs/adapters` (Effect Schema step
+  ABI, QuickJS sandbox runner, post-commit effect executor); A3 in `blockieslabs/host`
+  (single-writer loop, memory/SQLite stores, view/grant filtering, effect recovery,
+  `WasmCorePort` and a validated policy editor API); A4 in `blockieslabs/render` (read-only
+  renderer contract, digest-pinned registry, scene composition, SVG preview); and A5 in
+  `blockieslabs/clients` (runnable CLI plus a browser demo over web-target WASM, renderers and the
+  policy editor). The `auction-midnight.json` example and `conformance/test/auction.test.ts` cover
+  the first auction scenarios. Still open: real WASM adapter modules, remaining auction vectors,
+  richer UI/visual policy editor, and formal ratification.
 - **An ontology glossary.** The vocabulary is consistent across the documents but has no single
   alphabetical Markdown reference (the HTML glossary is close).
 - **World policy editor UI.** A3 policy editing now exists as a validated API in `blockieslabs/host`
