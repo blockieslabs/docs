@@ -74,8 +74,10 @@ document says so in its header.
   instrumentation/build tooling (`blockies-wasm-step`): WAT instrumentation plus a Rust binary pass
   (`rust/wasm-step-tool`, `wasmparser`/`wasm-encoder`) that validates the step ABI, appends
   `env.fuel`, remaps function indices, injects entry/loop fuel calls into compiled Rust/C modules,
-  and validates the rewritten module. Still open: remaining auction vectors, richer client UI
-  polish, and formal ratification.
+  and validates the rewritten module. Auction vectors AU-1..AU-11 cover valid, low, incremental and
+  anti-sniped bids, closed lots, role-scoped delivery, grant staleness/membership changes, payment
+  completion/duplication/decline/ungranted abort, and public-lens redaction. Still open: formal
+  ratification.
 - **An ontology glossary.** The vocabulary is consistent across the documents but has no single
   alphabetical Markdown reference (the HTML glossary is close).
 - **World policy editor UI.** A3 validated policy editing lives in `blockieslabs/host`

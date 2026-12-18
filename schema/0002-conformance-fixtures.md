@@ -258,6 +258,34 @@ then    the event arrives at Finance's public alias, never an internal port
         generation = +1
 ```
 
+## Auction vectors
+
+`schema/examples/auction-midnight.json` is executed by `conformance/test/auction.test.ts`:
+
+- **AU-1 valid bid** — a `bidder`-role event on the public `lot42Widget.bid` alias updates the lot
+  state and publishes `price` through nested aliases (`lot42Widget.price`, `auctionDesk.price`).
+- **AU-2 unauthorised delivery** — an `audience` or role-less principal cannot deliver the bid
+  endpoint; a bidder cannot deliver the Captain's private `tick` port.
+- **AU-3 low bid** — a bid below the minimum is committed as a no-op with `lastBidStatus: "too_low"`
+  and leaves the high bid and count unchanged.
+- **AU-4 minimum increment** — after a high bid, the next minimum is `highBid + minIncrement`;
+  bids below it are rejected while the exact increment is accepted.
+- **AU-5 anti-sniping** — a bid outside the 30-tick window does not extend `closesAt`; a bid at the
+  exact boundary (`closesAt - 30`) extends it by 30 ticks.
+- **AU-6 closed lot** — a bid on a sold or unsold lot is committed as `lastBidStatus: "closed"`
+  without changing the high bid or count.
+- **AU-7 Captain dispatch** — the auctioneer tick dispatches through the public `bid` alias of the
+  granted member lot, never an internal port.
+- **AU-8 stale or missing grant** — a stale `designationEpoch` or a membership change invalidates
+  the document at validation; a runtime dispatch outside `grant.memberSet` aborts the transaction
+  with `E_CONTRACT`, leaving generation, state and outbox unchanged.
+- **AU-9 payment effect** — a granted `payment.authorize` effect commits the outbox atomically,
+  delivers its completion in a later transaction (publishing `settled`), and ignores duplicate
+  completions; an ungranted effect aborts the transaction with no outbox entry.
+- **AU-10 declined payment** — an error completion commits `settled: false` in the value phase.
+- **AU-11 public lens** — `A3 host` view projection hides lot internals, bidder state, runs and
+  policy outside the view's entity set (`host/test/auction-view.test.ts`).
+
 ## Operation vectors
 
 `conformance/test/operation-vectors.test.ts` executes BCS template operations via

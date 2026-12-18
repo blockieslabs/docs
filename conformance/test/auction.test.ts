@@ -303,4 +303,132 @@ describe("Midnight Auction fixture", () => {
     expect(diagnostics.length).toBeGreaterThan(0);
     expect(diagnostics.some((d) => d.code === "E_INVARIANT")).toBe(true);
   });
+
+  it("enforces the minimum increment after an existing high bid", () => {
+    const rt = new Runtime(auctionWorld(), auctionBehaviors());
+    const bid = (id: string, amount: number, atTick = 10) =>
+      rt.submitEvent(
+        {
+          id,
+          endpoint: { composite: "lot42Widget", alias: "bid" },
+          payload: { bidder: "alice", amount, atTick },
+          origin: "bidder",
+        },
+        roles("bidder"),
+      );
+
+    expect(bid("bid-120", 120).status).toBe("committed");
+    expect(bid("bid-129", 129).status).toBe("committed");
+    expect(rt.readCommitted().runs.R_lot42.state).toMatchObject({
+      highBid: 120,
+      bids: 1,
+      lastBidStatus: "too_low",
+    });
+    expect(bid("bid-130", 130).status).toBe("committed");
+    expect(rt.readCommitted().runs.R_lot42.state).toMatchObject({
+      highBid: 130,
+      bidder: "alice",
+      bids: 2,
+      lastBidStatus: "accepted",
+    });
+  });
+
+  it("extends only bids inside the anti-sniping window", () => {
+    const rt = new Runtime(auctionWorld(), auctionBehaviors());
+    const bid = (id: string, amount: number, atTick: number) =>
+      rt.submitEvent(
+        {
+          id,
+          endpoint: { composite: "lot42Widget", alias: "bid" },
+          payload: { bidder: "alice", amount, atTick },
+          origin: "bidder",
+        },
+        roles("bidder"),
+      );
+
+    bid("bid-early", 100, 60);
+    expect(rt.readCommitted().runs.R_lot42.state.closesAt).toBe(100);
+    bid("bid-boundary", 110, 70);
+    expect(rt.readCommitted().runs.R_lot42.state.closesAt).toBe(130);
+  });
+
+  it("rejects an unauthorised bidder delivery without staging a transaction", () => {
+    const rt = new Runtime(auctionWorld(), auctionBehaviors());
+    const outcome = rt.submitEvent(
+      {
+        id: "bid-unauthorized",
+        endpoint: { composite: "lot42Widget", alias: "bid" },
+        payload: { bidder: "mallory", amount: 500, atTick: 10 },
+        origin: "audience",
+      },
+      roles("audience"),
+    );
+    expect(outcome.status).toBe("rejected");
+    expect(outcome.generation).toBe(0);
+    expect(rt.readCommitted().runs.R_lot42.state).toMatchObject({
+      highBid: 0,
+      bids: 0,
+      lastBidStatus: "none",
+    });
+  });
+
+  it("rejects a bid on an unsold closed lot", () => {
+    const doc = auctionWorld();
+    doc.runs.R_lot43.state.status = "unsold";
+    const rt = new Runtime(doc, auctionBehaviors());
+    rt.submitEvent(
+      {
+        id: "bid-unsold",
+        endpoint: { composite: "lot43Widget", alias: "bid" },
+        payload: { bidder: "bob", amount: 500, atTick: 10 },
+        origin: "bidder",
+      },
+      roles("bidder"),
+    );
+    expect(rt.readCommitted().runs.R_lot43.state).toMatchObject({
+      status: "unsold",
+      highBid: 0,
+      bids: 0,
+      lastBidStatus: "closed",
+    });
+  });
+
+  it("aborts a manager dispatch outside the grant member set", () => {
+    const doc = auctionWorld();
+    doc.runs.R_captain.grant.memberSet = [{ composite: "lot43Widget" }];
+    const rt = new Runtime(doc, auctionBehaviors());
+    const outcome = rt.submitEvent(
+      {
+        id: "tick-outside-grant",
+        endpoint: { blockie: "auctionBrain", port: "tick" },
+        payload: {},
+        origin: "auctioneer",
+      },
+      roles("auctioneer"),
+    );
+    expect(outcome.status).toBe("aborted");
+    expect(outcome.generation).toBe(0);
+    expect(outcome.diagnostics[0].message).toMatch(/memberSet/);
+    expect(rt.runtime.outbox).toHaveLength(0);
+    expect(rt.readCommitted().runs.R_captain.state).toBe(0);
+    expect(rt.readCommitted().runs.R_lot42.state).toMatchObject({ highBid: 0, bids: 0 });
+  });
+
+  it("aborts an ungranted payment effect without writing outbox entries", () => {
+    const rt = new Runtime(auctionWorld(), auctionBehaviors());
+    const outcome = rt.submitEvent(
+      {
+        id: "charge-ungranted",
+        endpoint: { blockie: "settlement42", port: "on_charge" },
+        payload: {},
+        origin: "auctioneer",
+      },
+      roles("auctioneer"),
+    );
+    expect(outcome.status).toBe("aborted");
+    expect(outcome.generation).toBe(0);
+    expect(outcome.diagnostics[0].message).toMatch(/not granted/);
+    expect(rt.runtime.outbox).toHaveLength(0);
+    expect(rt.readCommitted().runs.R_pay.state).toBe(0);
+  });
 });
