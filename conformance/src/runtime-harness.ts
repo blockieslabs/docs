@@ -694,7 +694,7 @@ export class Runtime {
         config: clone(blockie.config),
         reads,
         inbox: clone(run.inbox ?? []),
-        grant: "grant" in run ? clone(run.grant) : null,
+        ...("grant" in run ? { grant: clone(run.grant) } : {}),
       };
       const stepFn = this.behaviors.steps[asObj(proc).id];
       if (!stepFn) throw new ContractViolation(`no step adapter for process ${asObj(proc).id}`);
