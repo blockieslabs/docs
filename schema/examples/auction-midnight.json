@@ -1,0 +1,778 @@
+{
+  "protocol": "blockies/0.1",
+  "id": "world_auction_midnight",
+  "frame": {
+    "id": "auction_hall",
+    "space": "2d"
+  },
+  "policy": {
+    "roles": [
+      {
+        "id": "bidder",
+        "grants": [
+          {
+            "verb": "deliver",
+            "scope": {
+              "endpoints": [
+                {
+                  "composite": "lot42Widget",
+                  "alias": "bid"
+                },
+                {
+                  "composite": "lot43Widget",
+                  "alias": "bid"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "auctioneer",
+        "grants": [
+          {
+            "verb": "deliver",
+            "scope": {
+              "world": true
+            }
+          },
+          {
+            "verb": "mutate",
+            "scope": {
+              "entities": [
+                {
+                  "composite": "auctionDesk"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "audience",
+        "grants": [
+          {
+            "verb": "read",
+            "scope": {
+              "entities": [
+                {
+                  "composite": "auctionDesk"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "definitions": {
+    "published": {
+      "blueprints": [],
+      "processes": [],
+      "composites": []
+    },
+    "embedded": {
+      "blueprints": [
+        {
+          "id": "auction.lot",
+          "version": "1.0.0",
+          "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "appearance": {
+            "geometry": {
+              "kind": "rect",
+              "width": 80,
+              "height": 32
+            },
+            "renderer": {
+              "id": "org.auction.render.lot",
+              "version": "1.0.0",
+              "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          },
+          "state": {
+            "type": {
+              "kind": "primitive",
+              "name": "integer"
+            },
+            "initial": 0
+          },
+          "config": {
+            "type": {
+              "kind": "record",
+              "properties": {},
+              "additional_properties": false
+            },
+            "defaults": {}
+          },
+          "ports": [
+            {
+              "id": "bid",
+              "direction": "in",
+              "kind": "event",
+              "type": {
+                "kind": "record",
+                "properties": {},
+                "additional_properties": false
+              },
+              "claimable": true
+            },
+            {
+              "id": "price",
+              "direction": "out",
+              "kind": "value",
+              "type": {
+                "kind": "primitive",
+                "name": "integer"
+              },
+              "producer": "process"
+            }
+          ]
+        },
+        {
+          "id": "auction.lotPhoto",
+          "version": "1.0.0",
+          "digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+          "appearance": {
+            "geometry": {
+              "kind": "rect",
+              "width": 80,
+              "height": 32
+            },
+            "renderer": {
+              "id": "org.auction.render.lotPhoto",
+              "version": "1.0.0",
+              "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            }
+          },
+          "state": {
+            "type": {
+              "kind": "record",
+              "properties": {},
+              "additional_properties": false
+            },
+            "initial": {}
+          },
+          "config": {
+            "type": {
+              "kind": "record",
+              "properties": {},
+              "additional_properties": false
+            },
+            "defaults": {}
+          },
+          "ports": []
+        },
+        {
+          "id": "auction.settlement",
+          "version": "1.0.0",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "appearance": {
+            "geometry": {
+              "kind": "rect",
+              "width": 80,
+              "height": 32
+            },
+            "renderer": {
+              "id": "org.auction.render.settlement",
+              "version": "1.0.0",
+              "digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+            }
+          },
+          "state": {
+            "type": {
+              "kind": "primitive",
+              "name": "integer"
+            },
+            "initial": 0
+          },
+          "config": {
+            "type": {
+              "kind": "record",
+              "properties": {},
+              "additional_properties": false
+            },
+            "defaults": {}
+          },
+          "ports": [
+            {
+              "id": "on_charge",
+              "direction": "in",
+              "kind": "event",
+              "type": {
+                "kind": "record",
+                "properties": {},
+                "additional_properties": false
+              },
+              "claimable": true
+            },
+            {
+              "id": "payment_result",
+              "direction": "in",
+              "kind": "event",
+              "type": {
+                "kind": "record",
+                "properties": {},
+                "additional_properties": true
+              },
+              "claimable": true
+            },
+            {
+              "id": "settled",
+              "direction": "out",
+              "kind": "value",
+              "type": {
+                "kind": "primitive",
+                "name": "boolean"
+              },
+              "producer": "process"
+            }
+          ]
+        },
+        {
+          "id": "auction.deskBrain",
+          "version": "1.0.0",
+          "digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+          "appearance": {
+            "geometry": {
+              "kind": "rect",
+              "width": 80,
+              "height": 32
+            },
+            "renderer": {
+              "id": "org.auction.render.deskBrain",
+              "version": "1.0.0",
+              "digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+            }
+          },
+          "state": {
+            "type": {
+              "kind": "primitive",
+              "name": "integer"
+            },
+            "initial": 0
+          },
+          "config": {
+            "type": {
+              "kind": "record",
+              "properties": {},
+              "additional_properties": false
+            },
+            "defaults": {}
+          },
+          "ports": [
+            {
+              "id": "tick",
+              "direction": "in",
+              "kind": "event",
+              "type": {
+                "kind": "record",
+                "properties": {},
+                "additional_properties": false
+              },
+              "claimable": true
+            }
+          ]
+        }
+      ],
+      "processes": [
+        {
+          "id": "auction.proc.lot",
+          "version": "1.0.0",
+          "digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+          "stateType": {
+            "kind": "primitive",
+            "name": "integer"
+          },
+          "host": {
+            "claims": [
+              "bid"
+            ],
+            "reads": [],
+            "publishes": [
+              "price"
+            ],
+            "emits": []
+          },
+          "step": {
+            "runtime": "blockies.js/1",
+            "module": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+            "export": "step",
+            "idempotent": true
+          },
+          "wake": [
+            {
+              "reason": "inbox"
+            }
+          ]
+        },
+        {
+          "id": "auction.proc.pay",
+          "version": "1.0.0",
+          "digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777",
+          "stateType": {
+            "kind": "primitive",
+            "name": "integer"
+          },
+          "host": {
+            "claims": [
+              "on_charge",
+              "payment_result"
+            ],
+            "reads": [],
+            "publishes": [
+              "settled"
+            ],
+            "emits": []
+          },
+          "step": {
+            "runtime": "blockies.js/1",
+            "module": "sha256:8888888888888888888888888888888888888888888888888888888888888888",
+            "export": "step",
+            "idempotent": true
+          },
+          "effects": {
+            "payment.authorize": {
+              "request": {
+                "kind": "primitive",
+                "name": "string"
+              },
+              "result": {
+                "kind": "primitive",
+                "name": "boolean"
+              },
+              "completionPort": "payment_result"
+            }
+          },
+          "wake": [
+            {
+              "reason": "inbox"
+            }
+          ]
+        },
+        {
+          "id": "auction.proc.captain",
+          "version": "1.0.0",
+          "digest": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+          "stateType": {
+            "kind": "primitive",
+            "name": "integer"
+          },
+          "host": {
+            "claims": [
+              "tick"
+            ],
+            "reads": [],
+            "publishes": [],
+            "emits": []
+          },
+          "step": {
+            "runtime": "blockies.js/1",
+            "module": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "export": "step",
+            "idempotent": true
+          },
+          "wake": [
+            {
+              "reason": "inbox"
+            }
+          ]
+        }
+      ],
+      "composites": []
+    }
+  },
+  "blockies": {
+    "lot42": {
+      "id": "lot42",
+      "blueprint": {
+        "id": "auction.lot",
+        "version": "1.0.0",
+        "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "config": {},
+      "state": 0
+    },
+    "lotPhoto42": {
+      "id": "lotPhoto42",
+      "blueprint": {
+        "id": "auction.lotPhoto",
+        "version": "1.0.0",
+        "digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+      },
+      "config": {},
+      "state": {}
+    },
+    "settlement42": {
+      "id": "settlement42",
+      "blueprint": {
+        "id": "auction.settlement",
+        "version": "1.0.0",
+        "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+      },
+      "config": {},
+      "state": 0
+    },
+    "bidHistory42": {
+      "id": "bidHistory42",
+      "blueprint": {
+        "id": "auction.lotPhoto",
+        "version": "1.0.0",
+        "digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+      },
+      "config": {},
+      "state": {}
+    },
+    "lot43": {
+      "id": "lot43",
+      "blueprint": {
+        "id": "auction.lot",
+        "version": "1.0.0",
+        "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "config": {},
+      "state": 0
+    },
+    "lotPhoto43": {
+      "id": "lotPhoto43",
+      "blueprint": {
+        "id": "auction.lotPhoto",
+        "version": "1.0.0",
+        "digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+      },
+      "config": {},
+      "state": {}
+    },
+    "auctionBrain": {
+      "id": "auctionBrain",
+      "blueprint": {
+        "id": "auction.deskBrain",
+        "version": "1.0.0",
+        "digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+      },
+      "config": {},
+      "state": 0
+    }
+  },
+  "composites": {
+    "lot42Widget": {
+      "id": "lot42Widget",
+      "origin": {
+        "kind": "grouping"
+      },
+      "designationEpoch": 1,
+      "members": [
+        {
+          "entity": {
+            "blockie": "lot42"
+          },
+          "role": "brain",
+          "provenance": "grouping"
+        },
+        {
+          "entity": {
+            "blockie": "lotPhoto42"
+          },
+          "role": "part",
+          "provenance": "grouping"
+        },
+        {
+          "entity": {
+            "blockie": "bidHistory42"
+          },
+          "role": "member",
+          "provenance": "grouping"
+        },
+        {
+          "entity": {
+            "blockie": "settlement42"
+          },
+          "role": "member",
+          "provenance": "grouping"
+        }
+      ],
+      "aliases": [
+        {
+          "id": "bid",
+          "direction": "in",
+          "kind": "event",
+          "type": {
+            "kind": "record",
+            "properties": {},
+            "additional_properties": false
+          },
+          "refs": [
+            {
+              "blockie": "lot42",
+              "port": "bid"
+            }
+          ]
+        },
+        {
+          "id": "price",
+          "direction": "out",
+          "kind": "value",
+          "type": {
+            "kind": "primitive",
+            "name": "integer"
+          },
+          "refs": [
+            {
+              "blockie": "lot42",
+              "port": "price"
+            }
+          ]
+        },
+        {
+          "id": "settled",
+          "direction": "out",
+          "kind": "value",
+          "type": {
+            "kind": "primitive",
+            "name": "boolean"
+          },
+          "refs": [
+            {
+              "blockie": "settlement42",
+              "port": "settled"
+            }
+          ]
+        }
+      ],
+      "folds": [
+        {
+          "id": "paymentCount",
+          "op": "count",
+          "select": {
+            "kind": "members",
+            "members": [
+              {
+                "blockie": "settlement42"
+              }
+            ]
+          },
+          "port": "settled",
+          "resultType": {
+            "kind": "primitive",
+            "name": "integer"
+          }
+        }
+      ]
+    },
+    "lot43Widget": {
+      "id": "lot43Widget",
+      "origin": {
+        "kind": "grouping"
+      },
+      "designationEpoch": 1,
+      "members": [
+        {
+          "entity": {
+            "blockie": "lot43"
+          },
+          "role": "brain",
+          "provenance": "grouping"
+        },
+        {
+          "entity": {
+            "blockie": "lotPhoto43"
+          },
+          "role": "part",
+          "provenance": "grouping"
+        }
+      ],
+      "aliases": [
+        {
+          "id": "bid",
+          "direction": "in",
+          "kind": "event",
+          "type": {
+            "kind": "record",
+            "properties": {},
+            "additional_properties": false
+          },
+          "refs": [
+            {
+              "blockie": "lot43",
+              "port": "bid"
+            }
+          ]
+        },
+        {
+          "id": "price",
+          "direction": "out",
+          "kind": "value",
+          "type": {
+            "kind": "primitive",
+            "name": "integer"
+          },
+          "refs": [
+            {
+              "blockie": "lot43",
+              "port": "price"
+            }
+          ]
+        }
+      ],
+      "folds": []
+    },
+    "auctionDesk": {
+      "id": "auctionDesk",
+      "origin": {
+        "kind": "grouping"
+      },
+      "designationEpoch": 1,
+      "members": [
+        {
+          "entity": {
+            "blockie": "auctionBrain"
+          },
+          "role": "brain",
+          "provenance": "grouping"
+        },
+        {
+          "entity": {
+            "composite": "lot42Widget"
+          },
+          "role": "member",
+          "provenance": "grouping"
+        },
+        {
+          "entity": {
+            "composite": "lot43Widget"
+          },
+          "role": "member",
+          "provenance": "grouping"
+        }
+      ],
+      "manager": {
+        "run": "R_captain"
+      },
+      "aliases": [
+        {
+          "id": "price",
+          "direction": "out",
+          "kind": "value",
+          "type": {
+            "kind": "primitive",
+            "name": "integer"
+          },
+          "refs": [
+            {
+              "composite": "lot42Widget",
+              "alias": "price"
+            }
+          ]
+        }
+      ],
+      "folds": []
+    }
+  },
+  "placements": {
+    "lot42": {
+      "transform": {
+        "translate": [
+          10,
+          10
+        ],
+        "scale": 1
+      }
+    },
+    "lot43": {
+      "transform": {
+        "translate": [
+          140,
+          10
+        ],
+        "scale": 1
+      }
+    },
+    "auctionBrain": {
+      "transform": {
+        "translate": [
+          10,
+          90
+        ],
+        "scale": 1
+      }
+    }
+  },
+  "connections": [],
+  "runs": {
+    "R_lot42": {
+      "id": "R_lot42",
+      "host": "lot42",
+      "definition": {
+        "id": "auction.proc.lot",
+        "version": "1.0.0",
+        "digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+      },
+      "status": "waiting",
+      "wait": {
+        "reason": "inbox"
+      },
+      "ack": "unacknowledged",
+      "state": 0,
+      "inbox": []
+    },
+    "R_lot43": {
+      "id": "R_lot43",
+      "host": "lot43",
+      "definition": {
+        "id": "auction.proc.lot",
+        "version": "1.0.0",
+        "digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+      },
+      "status": "waiting",
+      "wait": {
+        "reason": "inbox"
+      },
+      "ack": "unacknowledged",
+      "state": 0,
+      "inbox": []
+    },
+    "R_pay": {
+      "id": "R_pay",
+      "host": "settlement42",
+      "definition": {
+        "id": "auction.proc.pay",
+        "version": "1.0.0",
+        "digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+      },
+      "status": "waiting",
+      "wait": {
+        "reason": "inbox"
+      },
+      "ack": "unacknowledged",
+      "state": 0,
+      "inbox": []
+    },
+    "R_captain": {
+      "id": "R_captain",
+      "host": "auctionBrain",
+      "definition": {
+        "id": "auction.proc.captain",
+        "version": "1.0.0",
+        "digest": "sha256:9999999999999999999999999999999999999999999999999999999999999999"
+      },
+      "status": "waiting",
+      "wait": {
+        "reason": "inbox"
+      },
+      "ack": "unacknowledged",
+      "state": 0,
+      "inbox": [],
+      "grant": {
+        "composite": "auctionDesk",
+        "epoch": 1,
+        "memberSet": [
+          {
+            "composite": "lot42Widget"
+          },
+          {
+            "composite": "lot43Widget"
+          }
+        ]
+      }
+    }
+  }
+}

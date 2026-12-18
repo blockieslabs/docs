@@ -14,7 +14,9 @@ Three levels, reported separately. A schema pass says nothing about runtime conf
 
 `examples/trace-a.json` is the grouping-origin example; `examples/template-gauge.json` carries a
 positive Composite definition; `examples/template-origin.json` is a positive template-origin
-Composite. `fixtures/benc-vectors.json` carries the canonical-encoding vectors.
+Composite; `examples/auction-midnight.json` is the auction scenario World (nested lot/desk
+Composites, Captain dispatch grant, payment effect, role-scoped bidding).
+`fixtures/benc-vectors.json` carries the canonical-encoding vectors.
 
 ## Schema vectors
 
@@ -303,8 +305,8 @@ TypeScript package is the reference oracle:
 - `conformance/src/document-ops.ts` — reference `saveAs`, `instantiate`, `fork`.
 - `conformance/src/runtime-harness.ts` — deterministic reference runtime harness with real
   JavaScript step/reducer/compute functions standing in for adapter modules.
-- `conformance/test/*.test.ts` — runs BENC, SCH, VAL, OP, RT, requirement/reference, schema and
-  guide-drift checks via `pnpm check` (or `pnpm --dir conformance check` from the docs root).
+- `conformance/test/*.test.ts` — runs BENC, SCH, VAL, OP, RT, auction scenario, requirement/reference,
+  schema and guide-drift checks via `pnpm check` (or `pnpm --dir conformance check` from the docs root).
 
 Traces must exclude wall-clock time, thread ids, and memory addresses. Event ids, route ids,
 run ids, entity ids, and generation numbers are retained.
