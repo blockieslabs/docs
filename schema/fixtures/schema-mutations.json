@@ -1,0 +1,150 @@
+{
+  "base": "examples/trace-a.json",
+  "vectors": [
+    {
+      "id": "SCH-001",
+      "description": "A fold ref on an event alias",
+      "operations": [
+        { "op": "set", "path": ["composites", "C", "aliases", 2, "refs"], "value": [{ "fold": "f1" }] }
+      ]
+    },
+    {
+      "id": "SCH-002",
+      "description": "producer on a value input port",
+      "operations": [
+        { "op": "set", "path": ["definitions", "embedded", "blueprints", 2, "ports", 0, "producer"], "value": "compute" }
+      ]
+    },
+    {
+      "id": "SCH-003",
+      "description": "A waiting run with no wait condition",
+      "operations": [
+        { "op": "remove", "path": ["runs", "R1", "wait"] }
+      ]
+    },
+    {
+      "id": "SCH-004",
+      "description": "A running run carrying a wait condition",
+      "operations": [
+        { "op": "set", "path": ["runs", "R1", "status"], "value": "running" }
+      ]
+    },
+    {
+      "id": "SCH-005",
+      "description": "A placement field on a Blockie",
+      "operations": [
+        { "op": "set", "path": ["blockies", "pixelA", "placement"], "value": { "transform": { "translate": [0, 0], "scale": 1 } } }
+      ]
+    },
+    {
+      "id": "SCH-006",
+      "description": "interface_mode on a Composite",
+      "operations": [
+        { "op": "set", "path": ["composites", "C", "interface_mode"], "value": "managed" }
+      ]
+    },
+    {
+      "id": "SCH-007",
+      "description": "A scope field on a placement",
+      "operations": [
+        { "op": "set", "path": ["placements", "C", "scope"], "value": { "frame": "frame_main" } }
+      ]
+    },
+    {
+      "id": "SCH-008",
+      "description": "A value output alias with two bindings",
+      "operations": [
+        {
+          "op": "set",
+          "path": ["composites", "C", "aliases", 1, "refs"],
+          "value": [
+            { "blockie": "computerM", "port": "result" },
+            { "blockie": "lamp", "port": "shown" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SCH-009",
+      "description": "An alias with an empty refs list",
+      "operations": [
+        { "op": "set", "path": ["composites", "C", "aliases", 0, "refs"], "value": [] }
+      ]
+    },
+    {
+      "id": "SCH-010",
+      "description": "A brain template node pointing at a Composite definition",
+      "operations": [
+        {
+          "op": "set",
+          "path": ["definitions", "embedded", "composites"],
+          "value": [
+            {
+              "id": "org.example.bad-template",
+              "version": "1.0.0",
+              "digest": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+              "nodes": [
+                {
+                  "id": "brain",
+                  "role": "brain",
+                  "composite": { "id": "org.example.inner", "version": "1.0.0", "digest": "sha256:8888888888888888888888888888888888888888888888888888888888888888" }
+                },
+                {
+                  "id": "part0",
+                  "role": "part",
+                  "blueprint": { "id": "org.example.computer", "version": "1.0.0", "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" }
+                }
+              ],
+              "aliases": [],
+              "folds": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SCH-011",
+      "description": "A geometry descriptor with non-positive width",
+      "operations": [
+        { "op": "set", "path": ["definitions", "embedded", "blueprints", 0, "appearance", "geometry", "width"], "value": 0 }
+      ]
+    },
+    {
+      "id": "SCH-012",
+      "description": "A value output port with no producer",
+      "operations": [
+        { "op": "remove", "path": ["definitions", "embedded", "blueprints", 2, "ports", 1, "producer"] }
+      ]
+    },
+    {
+      "id": "SCH-013",
+      "description": "A Process definition limit using ms",
+      "operations": [
+        { "op": "set", "path": ["definitions", "embedded", "processes", 0, "limits"], "value": { "ms": 100 } }
+      ]
+    },
+    {
+      "id": "SCH-014",
+      "description": "An effect declaration missing completionPort",
+      "operations": [
+        {
+          "op": "set",
+          "path": ["definitions", "embedded", "processes", 0, "effects"],
+          "value": {
+            "authorize": {
+              "request": { "kind": "primitive", "name": "string" },
+              "result": { "kind": "primitive", "name": "boolean" }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "SCH-015",
+      "description": "A non-boolean step.idempotent",
+      "operations": [
+        { "op": "set", "path": ["definitions", "embedded", "processes", 0, "step", "idempotent"], "value": "yes" }
+      ]
+    }
+  ]
+}

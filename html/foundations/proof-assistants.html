@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proof assistants and trust · Blockies</title>
+<link rel="stylesheet" href="../assets/site.css">
+<script>try{var t=localStorage.getItem("blockies-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-root="..">
+<div id="nav"></div>
+<main>
+  <p class="crumb"><a href="../index.html">Blockies</a> / <a href="index.html">Foundations</a></p>
+  <h1 id="proof-assistants">Proof assistants and the trust boundary</h1>
+  <p class="lede">A proof assistant is not valuable because it is smart. It is valuable because it
+  can say no. The design that makes that possible is a small kernel, a proof object, and a large
+  convenience layer that is allowed to be wrong.</p>
+
+  <h2 id="problem">The trust problem</h2>
+  <p>A proof is a claim that a conclusion follows from premises. For small proofs, a human can check
+  every step. For large proofs, human review is unreliable: a proof can have thousands of cases, and
+  one wrong step invalidates all of it. For machine-generated proofs, the problem is worse: the
+  text is cheap, plausible, and not necessarily correct.</p>
+
+  <p>A machine-checked proof replaces "I checked it" with "a small program checked a formal object".
+  The proof becomes an artefact that can be verified independently of the person or system that
+  produced it. That is the point.</p>
+
+  <p>The catch is that the checker itself must be trustworthy. If the checker has a bug, the proof is
+  worthless. So the checker is made small, simple, and independently auditable. Everything else —
+  the parser, the elaborator, the tactics, the automation, the AI — is allowed to be large and
+  fallible, because it only produces a proof object that the checker will inspect.</p>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart LR
+  C["claim"] --> S["formal statement<br/>a type"]
+  S --> P["proof object<br/>a term"]
+  P --> K["kernel<br/>small, trusted"]
+  K -->|"accept"| Y["theorem"]
+  K -->|"reject"| N["no theorem"]
+  </script></div>
+
+  <div class="callout warn">
+    <span class="label">The gap that never closes</span>
+    <p>The kernel checks the proof of the statement. It does not check that the statement is the
+    right formalisation of the English sentence. A checked proof of the wrong theorem is still
+    wrong. This gap is where most formalisation bugs live, and no amount of type theory removes
+    it.</p>
+  </div>
+
+  <h2 id="de-bruijn">The de Bruijn criterion</h2>
+  <p>N. G. de Bruijn, working on Automath in the 1960s and 1970s, argued that a proof should be a
+  formal object that can be checked by a small, independent program. The proof object is the
+  interface between the front end and the kernel. This is now called the <a class="term"
+  href="glossary.html#de-bruijn-criterion">de Bruijn criterion</a>.</p>
+
+  <p>The LCF tradition, from Edinburgh in the 1970s, made the idea concrete in software. A theorem
+  is an abstract value. The only way to construct one is to apply an inference rule. Tactics are
+  ordinary programs that produce theorems, but they cannot fabricate one: the type system of the
+  implementation prevents it. If a tactic is buggy, the worst it can do is fail to produce a
+  theorem, not produce a false one.</p>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart TB
+  T["tactics, automation, AI<br/>untrusted"] --> P["proof term<br/>the certificate"]
+  P --> K["kernel<br/>small, trusted"]
+  K -->|"accept"| TH["theorem"]
+  K -->|"reject"| E["error"]
+  </script></div>
+
+  <p>Modern proof assistants keep the same shape. Lean's kernel is small; Coq/Rocq has a small
+  kernel; HOL Light's kernel is famously small; Metamath's checker is tiny. The sizes differ, but
+  the architecture is the same: a large front end, a small checker, and a proof object in
+  between.</p>
+
+  <h2 id="lean-checks">What Lean actually checks</h2>
+  <p>A Lean file goes through several stages before the kernel sees anything:</p>
+
+  <ol>
+    <li><strong>Parsing and macro expansion.</strong> The surface syntax is turned into Lean's
+    internal syntax. Notation, <code>do</code> blocks, and custom macros are expanded.</li>
+    <li><strong>Elaboration.</strong> The elaborator fills implicit arguments, resolves overloads
+    and type classes, inserts coercions, and turns the surface term into a fully explicit term.</li>
+    <li><strong>Tactic evaluation.</strong> A <code>by</code> block is a program that manipulates
+    goals and eventually produces a proof term. <code>simp</code>, <code>rw</code>,
+    <code>omega</code>, <code>ring</code>, and <code>decide</code> are tactics.</li>
+    <li><strong>Kernel checking.</strong> The kernel checks the term against its type. It reduces
+    terms to decide definitional equality, checks universes and inductive declarations, and accepts
+    or rejects.</li>
+  </ol>
+
+  <p>The kernel does not know about <code>simp</code>, mathlib, or your notation. It sees a term. If
+  the term type-checks, the theorem is accepted relative to the axioms it uses.</p>
+
+  <h3 id="useful-commands">Useful commands</h3>
+  <p>Three commands are worth knowing when you are inspecting a proof, especially an AI-generated
+  one:</p>
+
+  <pre><code>#check my_theorem      -- what exactly was proved?
+#print axioms my_theorem
+-- 'my_theorem' depends on axioms: [propext, Classical.choice, Quot.sound]</code></pre>
+
+  <p><code>#print axioms</code> is the honesty check. A theorem that depends on <code>sorryAx</code>
+  is not a proof. A theorem that depends on <code>Classical.choice</code> is a classical proof; that
+  may be fine, but you should know. A theorem that depends on a custom <code>axiom</code> is only as
+  good as that axiom.</p>
+
+  <h2 id="escape-hatches">The escape hatches</h2>
+  <p>A proof assistant is only as sound as the things you are allowed to trust. Lean has several
+  escape hatches, and each one moves the trust boundary.</p>
+
+  <table>
+    <thead><tr><th>Escape hatch</th><th>What it trusts</th><th>When it is legitimate</th><th>Risk</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><code>sorry</code></td>
+        <td>Adds an axiom for the missing proof.</td>
+        <td>Drafting, exploration, marking a TODO.</td>
+        <td>A theorem with <code>sorry</code> is not proved. It is a placeholder.</td>
+      </tr>
+      <tr>
+        <td><code>axiom</code></td>
+        <td>A user-declared assumption.</td>
+        <td>Foundational axioms you have decided to accept.</td>
+        <td>A wrong axiom can make the logic inconsistent.</td>
+      </tr>
+      <tr>
+        <td><code>native_decide</code></td>
+        <td>The compiler and runtime that execute the decision procedure.</td>
+        <td>Large finite computations where kernel reduction is too slow.</td>
+        <td>It is not checked by the kernel in the same way; a compiler bug could matter.</td>
+      </tr>
+      <tr>
+        <td><code>Classical.choice</code></td>
+        <td>A noncomputable choice function.</td>
+        <td>Classical mathematics; proving existence without constructing a witness.</td>
+        <td>Noncomputable; you cannot extract a running algorithm from the proof.</td>
+      </tr>
+      <tr>
+        <td><code>propext</code></td>
+        <td>Propositional extensionality: equivalent propositions are equal.</td>
+        <td>Standard classical reasoning.</td>
+        <td>Changes the meaning of equality for propositions; usually accepted.</td>
+      </tr>
+      <tr>
+        <td><code>Quot.sound</code></td>
+        <td>Quotient soundness: equivalent elements are identified.</td>
+        <td>Quotient types, which much of mathematics needs.</td>
+        <td>Standard; part of Lean's foundational setup.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>The first two are the ones to watch in AI-generated proofs. <code>sorry</code> is easy to miss
+  in a large file, and a custom <code>axiom</code> can look like a definition. <code>#print
+  axioms</code> catches both.</p>
+
+  <div class="callout">
+    <span class="label">A proof is relative</span>
+    <p>"Lean accepted it" means "the kernel accepted a term whose type is the statement, relative to
+    the axioms and the kernel's implementation". It does not mean "true in the real world", and it
+    does not mean "the statement is what you meant".</p>
+  </div>
+
+  <h2 id="ai">What proof assistants did for AI</h2>
+  <p>The useful loop is generate-and-check. An AI system proposes a lemma, a tactic, or a whole
+  proof. The proof assistant elaborates it and the kernel checks it. If it fails, the error messages
+  and remaining goals are feedback. Repeat.</p>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart LR
+  AI["AI system"] -->|"proof script or tactic"| L["Lean elaborator"]
+  L -->|"proof term"| K["kernel"]
+  K -->|"accept"| T["theorem"]
+  K -->|"reject"| E["goals and errors"]
+  E -->|"feedback"| AI
+  </script></div>
+
+  <p>This is why proof assistants matter for AI. An LLM is good at producing plausible text and bad
+  at guaranteeing correctness. A proof assistant gives it a hard, automatic verifier. The model can
+  be wrong thousands of times; the kernel only accepts the attempts that are actually proofs. For
+  large proofs, this is the difference between "a human might review it" and "a machine checked
+  every step".</p>
+
+  <p>It also gives AI a training signal and a benchmark. The proof assistant defines the rules of
+  the game, and the kernel decides who won. That is much cleaner than asking a model to grade its
+  own proof.</p>
+
+  <div class="callout good">
+    <span class="label">Dan Ghica's claim, assessed</span>
+    <p>For <em>large</em> proofs, the underlying point is strong: human review does not scale, and a
+    machine checker is what makes the result credible. The rhetorical "nobody" is too strong, and
+    proof assistants are not exclusively <em>dependently</em> typed (Isabelle/HOL and HOL Light use
+    simple types; Metamath and Mizar use set theory). But the trust argument is right, and dependent
+    type theory is the substrate of the systems that currently dominate AI theorem proving.</p>
+  </div>
+
+  <h2 id="landscape">The landscape</h2>
+  <p>Proof assistants do not all use the same foundation. The important split is dependent type
+  theory, simple type theory, and set theory. The differences are worth knowing because they
+  explain why the thread keeps coming back to dependent types.</p>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart TB
+  F["foundations"] --> S["set theory<br/>ZFC, Mizar, Metamath"]
+  F --> T["type theory"]
+  T --> ST["simple types<br/>HOL, Isabelle"]
+  T --> DT["dependent types<br/>Lean, Coq/Rocq, Agda, Idris"]
+  </script></div>
+
+  <p>The map is rough: systems mix ideas, and a proof assistant can have a small kernel in one
+  tradition and a library in another. But it is accurate enough to place the names.</p>
+
+  <table>
+    <thead><tr><th>System</th><th>Foundation</th><th>Known for</th><th>Dependent types?</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Lean 4</strong></td><td>Dependent type theory, CIC-family</td><td>Mathlib, automation, AI theorem proving</td><td>Yes</td></tr>
+      <tr><td><strong>Coq / Rocq</strong></td><td>Calculus of Inductive Constructions</td><td>CompCert, Four Color Theorem, program extraction</td><td>Yes</td></tr>
+      <tr><td><strong>Isabelle/HOL</strong></td><td>Higher-order logic with simple types</td><td>seL4, Sledgehammer, locales</td><td>No</td></tr>
+      <tr><td><strong>HOL Light</strong></td><td>Higher-order logic with simple types</td><td>Flyspeck/Kepler, a very small LCF kernel</td><td>No</td></tr>
+      <tr><td><strong>Agda</strong></td><td>Dependent type theory</td><td>Programming with proofs, totality</td><td>Yes</td></tr>
+      <tr><td><strong>Idris</strong></td><td>Dependent type theory</td><td>Dependent types as a programming language feature</td><td>Yes</td></tr>
+      <tr><td><strong>Metamath</strong></td><td>Set theory and logic, explicit substitutions</td><td>A tiny checker and the set.mm library</td><td>No</td></tr>
+      <tr><td><strong>Mizar</strong></td><td>Set theory, declarative proofs</td><td>A journal of formalised mathematics</td><td>No</td></tr>
+    </tbody>
+  </table>
+
+  <p>HOL has simple types: you can quantify over functions and predicates, but a type cannot depend
+  on a value. That is enough to formalise a great deal of mathematics and verify large systems. It
+  is not enough to give a function the type "returns a vector of length <code>n</code>" in the same
+  language. Set theory has a single membership relation; everything is a set, and programs are
+  encoded rather than typed.</p>
+
+  <p>Dependent type theory is a particularly good fit for the combination of mathematics, programs,
+  and automation. It is not the only way to check a proof. That is the nuance the thread sometimes
+  loses.</p>
+
+  <h2 id="contribution">What type theory contributes, precisely</h2>
+  <p>If you strip away the advocacy, the technical contributions are these:</p>
+
+  <table>
+    <thead><tr><th>Contribution</th><th>Why it matters</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>A small, uniform kernel</strong></td>
+        <td>Types, terms, and proofs share one syntax. Type checking is the only rule. The trusted
+        core stays small.</td>
+      </tr>
+      <tr>
+        <td><strong>Dependent types</strong></td>
+        <td>Statements can mention values: lengths, bounds, states, units. Properties of programs
+        can be part of the program's type.</td>
+      </tr>
+      <tr>
+        <td><strong>Computation in types</strong></td>
+        <td>Definitional equality lets the kernel compute while checking. Proofs can reduce to
+        <code>rfl</code>; types can compute.</td>
+      </tr>
+      <tr>
+        <td><strong>Proof terms as data</strong></td>
+        <td>Proofs can be stored, composed, searched, and checked independently. This is what makes
+        libraries and AI proof search possible.</td>
+      </tr>
+      <tr>
+        <td><strong>Untrusted elaboration and tactics</strong></td>
+        <td>The front end can be large and convenient because the kernel checks the result. This is
+        the de Bruijn/LCF architecture.</td>
+      </tr>
+      <tr>
+        <td><strong>Metatheory</strong></td>
+        <td>Normalisation, canonicity, consistency, and parametricity are theorems about the proof
+        system. They are reasons to trust the design, not just the code.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>The credit is real, but it is not exclusive. Type theory is the load-bearing wall in Lean. It
+  is not the only way to build a house.</p>
+
+  <h2 id="takeaways">Takeaways</h2>
+  <ul>
+    <li>A proof assistant is a small trusted checker plus a large untrusted convenience layer. The
+    proof term is the interface.</li>
+    <li>The kernel checks the proof of the statement, not the statement's correspondence to the
+    world. Formalisation is a model.</li>
+    <li>AI can propose proofs without being trusted, because the kernel checks the result. The
+    generate-and-check loop is the useful pattern.</li>
+    <li>Type theory contributes a small uniform kernel, dependent types, computation in types,
+    proof terms as data, and untrusted elaboration.</li>
+    <li>It is not the only foundation. HOL is a simple type theory; Metamath and Mizar are
+    set-theoretic. Dependent types are the distinguishing feature of the Lean/Coq/Agda line.</li>
+  </ul>
+
+  <div class="check">
+    <details>
+      <summary>Why is the kernel kept small?</summary>
+      <p>Because it is the only part that must be trusted. A small kernel is easier to audit, and
+      the large front end can be wrong without compromising soundness: it only produces proof terms
+      that the kernel checks.</p>
+    </details>
+    <details>
+      <summary>What does <code>#print axioms</code> tell you?</summary>
+      <p>Which axioms a theorem depends on. If you see <code>sorryAx</code>, the proof is
+      incomplete. If you see <code>Classical.choice</code>, the proof is classical and may be
+      noncomputable. If you see a custom axiom, you are trusting it.</p>
+    </details>
+    <details>
+      <summary>Why can an AI be useful if it is not trusted?</summary>
+      <p>Because it only proposes proof terms or tactic scripts. The kernel checks them. A wrong
+      proposal is rejected; a right one is accepted. The AI does not need to be sound, only
+      useful.</p>
+    </details>
+    <details>
+      <summary>Does HOL disprove the claim that type theory is necessary?</summary>
+      <p>No. HOL is itself a type theory: higher-order logic with simple types. What it disproves
+      is the claim that <em>dependent</em> type theory is necessary for machine-checked proofs. HOL
+      has simple types and a small kernel, and it has been used for large projects. The claim that
+      survives is that dependent types are necessary if you want the program and its properties in
+      the same typed language.</p>
+    </details>
+  </div>
+
+  <div class="next">
+    <a href="dependent-types.html">← Dependent types</a>
+    <a href="constraints.html">Next: constraints buy knowledge →</a>
+  </div>
+</main>
+<script src="../assets/vendor/pele.global.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

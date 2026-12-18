@@ -71,7 +71,7 @@
   </table>
 
   <h2 id="host-contract">The host contract</h2>
-  <p>A process definition declares three sets, and every one is validated against the host Blueprint at
+  <p>A process definition declares four sets, and every one is validated against the host Blueprint at
   attach time:</p>
   <table>
     <thead><tr><th>Set</th><th>Meaning</th><th>Orchestrator example</th></tr></thead>
@@ -79,6 +79,7 @@
       <tr><td><code>claims</code></td><td>event inputs the Run takes ownership of</td><td><code>on_tick</code></td></tr>
       <tr><td><code>reads</code></td><td>value inputs the Run may read</td><td><code>count</code></td></tr>
       <tr><td><code>publishes</code></td><td>value outputs the Run produces</td><td><code>status</code></td></tr>
+      <tr><td><code>emits</code></td><td>event outputs the Run may emit</td><td><code>on_status</code></td></tr>
     </tbody>
   </table>
 
@@ -115,6 +116,7 @@ flowchart LR
     claims:    [ on_tick ]
     reads:     [ count ]
     publishes: [ status ]
+    emits:     [ on_status ]
 
   step(state, config, reads, inbox, grant):
     if inbox is not empty:
@@ -164,13 +166,15 @@ sequenceDiagram
     <table>
       <thead><tr><th>Result contains</th><th>Meaning</th><th>Example</th></tr></thead>
       <tbody>
-        <tr><td><code>outcome</code></td><td>terminal: succeeded, failed, or cancelled</td><td>"the report is finished"</td></tr>
+        <tr><td><code>outcome</code></td><td>terminal: succeeded or failed</td><td>"the report is finished"</td></tr>
         <tr><td><code>wait</code></td><td>the Run is waiting, with a reason</td><td>"waiting for a human approval"</td></tr>
         <tr><td>neither</td><td>continue — step me again in a later transaction</td><td>"not finished, not waiting"</td></tr>
       </tbody>
     </table>
     <p class="small">That third case is how loops are expressed. There is no <code>continue</code>
-    flag; a loop is just a Run that keeps saying "not finished, not waiting".</p>
+    flag; a loop is just a Run that keeps saying "not finished, not waiting". Fuel exhaustion also
+    yields here without applying that attempt's output. <code>cancelled</code> is not a step
+    outcome: cancellation is requested into <code>cancelling</code>, then acknowledged or forced.</p>
   </div>
 
   <p>Two rules make this predictable:</p>
@@ -210,7 +214,7 @@ stateDiagram-v2
       <tr><td><code>dependency</code></td><td>a value it reads changes (next transaction)</td><td><code>count</code> changes</td></tr>
       <tr><td><code>timer</code></td><td>time elapses</td><td>60 seconds pass</td></tr>
       <tr><td><code>human_permission</code>, <code>human_question</code>, <code>human_auth</code></td><td>a person answers</td><td>"may I publish this?"</td></tr>
-      <tr><td><code>external_service</code></td><td>an effect completes</td><td>a report API returns</td></tr>
+      <tr><td><code>external_service</code></td><td>an effect completes (BFX)</td><td>a report API returns</td></tr>
     </tbody>
   </table>
   <p>The reason is not decoration: it is the difference between "nobody needs to do anything" and
@@ -226,7 +230,7 @@ stateDiagram-v2
 
   <p>In the dashboard, the orchestrator can dispatch <code>increment</code> to counter 2 when the
   count is low. It cannot add a member, move a member, read a member's Blockie state, or cancel a
-  member's Run; its grant is exactly one verb, scoped to the Composite (S-14).</p>
+  member's Run; its grant is exactly one verb, scoped to the Composite (S-27).</p>
 
   <h2 id="failures">Failures</h2>
   <table>

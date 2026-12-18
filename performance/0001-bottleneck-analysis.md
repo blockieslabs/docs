@@ -151,15 +151,15 @@ implementation (avoidable by choosing a different representation).
 | PF-006 | entity | The schema's `Record<Id, T>` shape is used as the in-memory store | T1 | I | Dense generational handles, string interning, SoA columns; JSON only at the boundary |
 | PF-007 | transaction | Opaque string IDs are hashed, compared and sorted in hot paths (C-7, P-29) | T1 | I | Intern to `u64`/`u128` at load; keep one canonical string table |
 | PF-008 | frame | World transforms require walking the placement ancestry (C-17, C-19, C-22) | T2 | A | Cached world matrices with dirty-subtree propagation; flat world-space arrays |
-| PF-009 | frame | Composite footprint is recomputed as a union over the whole subtree (C-31, S-36) | T2 | A | Incremental AABB propagation up the containment tree on placement change |
-| PF-010 | transaction | Alias chains resolve outward-in on every access (S-24, S-25) | T2 | A | Precomputed resolution table at commit, generation-stamped; path compression |
-| PF-011 | transaction | Folds are revalidated on every membership change and their reduction order is unspecified (S-29, S-28) | T2 | A | Reverse index port→folds, delta revalidation; fixed reduction tree for non-associative types |
+| PF-009 | frame | Composite footprint is recomputed as a union over the whole subtree (C-31, S-47) | T2 | A | Incremental AABB propagation up the containment tree on placement change |
+| PF-010 | transaction | Alias chains resolve outward-in on every access (S-38, S-39) | T2 | A | Precomputed resolution table at commit, generation-stamped; path compression |
+| PF-011 | transaction | Folds are revalidated on every membership change and their reduction order is unspecified (S-43, S-42) | T2 | A | Reverse index port→folds, delta revalidation; fixed reduction tree for non-associative types |
 | PF-012 | transaction | Reverse lookups are missing: member→Composite, run→host, host→run, member→alias, Composite→connection (C-12, C-39) | T1 | I | Maintained secondary indexes, rebuilt at load, updated in the same transaction |
-| PF-013 | transaction | Acyclicity is checked with a fresh DFS per membership operation (C-40, S-8) | T2 | A | Dynamic topological order, or a single check per bulk operation |
+| PF-013 | transaction | Acyclicity is checked with a fresh DFS per membership operation (C-40, S-9) | T2 | A | Dynamic topological order, or a single check per bulk operation |
 | PF-014 | world | All three validation passes run over the whole document on every load and commit (C-48) | T2 | A | Full validation at load, delta validation per transaction, periodic full sweep |
 | PF-015 | world | Sparse tables and absence encoding force iteration over holes (C-13, C-20) | T2 | I | Dense index plus presence bitmap; tombstones only for identity retention |
 | PF-016 | world | Blueprint and state schemas are interpreted per check rather than compiled (C-33, C-51) | T1 | I | Compile each schema to a predicate or a bytecode validator once per digest |
-| PF-017 | transaction | Structural assignability is recomputed for ports that did not change (S-23, P-3) | T2 | I | Cache the resolved type relation keyed by (source digest, target digest) |
+| PF-017 | transaction | Structural assignability is recomputed for ports that did not change (S-37, P-3) | T2 | I | Cache the resolved type relation keyed by (source digest, target digest) |
 | PF-018 | frame | Views iterate unplaced and backstage entities they can never draw (C-20, D-008) | T2 | I | Placement presence bitmap plus a `stage` bitset; query only the intersection |
 | PF-019 | world | Terminal runs are retained forever and every scan pays for them (C-9, C-10, F-22) | T2 | A | Separate the active-run index from the cold archive; hot paths read `Rₐ` only |
 | PF-020 | transaction | ID generation must be deterministic but IDs are also used for ordering and hashing (C-7, C-10, P-29) | T1 | A | Per-World monotonic counter encoded in a fixed-width sortable ID; no ambient randomness |
@@ -182,19 +182,19 @@ implementation (avoidable by choosing a different representation).
 | PF-032 | transaction | Values cross the adapter boundary by structured clone (D-027) | T2 | A | Shared linear memory, typed arrays, handles; zero-copy where the engine allows |
 | PF-033 | transaction | Every inbox append is durable before the transaction continues (F-03, P-45) | T1 | A | Append-only WAL with group commit; buffer and batch `fsync` |
 | PF-034 | transaction | At-least-once delivery keeps an unbounded dedup set (P-45) | T2 | A | Per-run monotonic sequence plus a bounded dedup window; Bloom filter front |
-| PF-035 | transaction | Manager termination searches all Composites for a designation (C-46, S-18) | T2 | I | Reverse index run→Composite designation |
+| PF-035 | transaction | Manager termination searches all Composites for a designation (C-46, S-31) | T2 | I | Reverse index run→Composite designation |
 | PF-036 | transaction | Cancellation discovers descendants by scanning the run table (P-41) | T2 | I | Parent→children adjacency list; iterative queue |
 | PF-037 | transaction | Recovery rehydrates and validates every run and definition eagerly (P-43, P-44) | T2 | A | Snapshot plus WAL replay; lazy rehydration; parallel validation of independent chunks |
 | PF-038 | generation | Every view receives a full generation, not a delta (F-09, F-13) | T2 | A | Per-view delta streams, keyframes, structural sharing, compression |
 | PF-039 | generation | Commit serialises the whole document for storage or hashing (open item) | T1 | A | Incremental serialisation of dirty entities; log-structured storage; periodic compaction |
 | PF-040 | transaction | Run state is validated against `stateType` after every step with a generic validator (P-6) | T2 | A | Compiled per-blueprint validator; validate only the changed shape where the type allows |
 | PF-041 | transaction | Attach re-checks `claims`/`publishes`/`reads` by scanning port lists (P-3) | T2 | I | Interned port IDs plus bitset subset tests |
-| PF-042 | transaction | Dispatch validates the target by scanning `memberSet` (P-37, S-14) | T2 | I | Immutable hash set or sorted array with binary search |
-| PF-043 | transaction | Designation copies the member set; every membership change copies it again (P-38, S-14) | T3 | I | Persistent immutable set shared across epochs; copy-on-write |
+| PF-042 | transaction | Dispatch validates the target by scanning `memberSet` (P-37, S-27) | T2 | I | Immutable hash set or sorted array with binary search |
+| PF-043 | transaction | Designation copies the member set; every membership change copies it again (P-38, S-27) | T3 | I | Persistent immutable set shared across epochs; copy-on-write |
 | PF-044 | world | Transaction traces and step traces grow without bound (F-10) | T4 | I | Ring buffer, sampling, binary encoding, off by default |
 | PF-045 | world | A1 is single-threaded, so independent value nodes cannot use extra cores (D-011) | T2 | A | Deterministic level-parallel evaluation; multiple Worlds in parallel at A3; SIMD inside a node |
 | PF-046 | world | WASM linear memory is 32-bit and grows by copying | T3 | A | `memory64`, chunked stores, arenas, compact encodings |
-| PF-047 | transaction | Bulk Composite operations validate each edge or node independently (S-44, instantiate, fork, dissolve) | T2 | A | One batch validator per operation; pre-allocated ID blocks; single acyclicity proof |
+| PF-047 | transaction | Bulk Composite operations validate each edge or node independently (S-55, instantiate, fork, dissolve) | T2 | A | One batch validator per operation; pre-allocated ID blocks; single acyclicity proof |
 | PF-048 | transaction | Per-transaction allocation churn: snapshots, queues, values, buffers | T1 | I | Arenas and bump allocators reset per transaction; object pools; `SmallVec` |
 | PF-049 | transaction | Integer-keyed maps use the default DoS-resistant hasher | T1 | I | `FxHash`/`AHash` for internal maps; identity hashing for interned IDs |
 | PF-050 | transaction | IDs and port names are not interned, so every lookup hashes a string | T1 | I | Global symbol table; `u32` symbols; perfect hashing for well-known ports |
@@ -252,9 +252,9 @@ implementation (avoidable by choosing a different representation).
 | PF-087 | frame | DOM rendering creates one node per Blockie | T2 | I | Canvas/WebGL/WebGPU; virtualise; transform-only CSS |
 | PF-088 | frame | Text is shaped and laid out per label per frame | T2 | I | Glyph atlas, SDF fonts, cache keyed by (string, style, size) |
 | PF-089 | frame | LOD run counts are recomputed per Composite per frame (D-008, derived run count) | T2 | A | Cached counters invalidated on run status change; hierarchical aggregation |
-| PF-090 | input | Hit testing scans every Blockie (S-40) | T2 | I | Spatial index, BVH, GPU ID buffer, broadphase then narrowphase |
+| PF-090 | input | Hit testing scans every Blockie (S-51) | T2 | I | Spatial index, BVH, GPU ID buffer, broadphase then narrowphase |
 | PF-091 | frame | View culling recomputes visibility over all entities per view (D-007) | T2 | A | Quadtree/BVH query, cached visible sets, GPU culling |
-| PF-092 | frame | Composite chrome and bounds are recomputed every frame (S-36, S-42) | T2 | I | Cached AABB with dirty propagation |
+| PF-092 | frame | Composite chrome and bounds are recomputed every frame (S-47, S-53) | T2 | I | Cached AABB with dirty propagation |
 | PF-093 | frame | Renderer resolution is looked up per entity per frame (F-18) | T2 | I | Cache per Blueprint; preload; fallback renderer |
 | PF-094 | world | Large blobs are inlined in the document (BTS bytes) | T2 | A | Content-addressed blob store; references; lazy decode; texture compression |
 | PF-095 | frame | The renderer busy-polls at 60 Hz while commits are sparse | T2 | I | On-demand rendering, dirty frame flag, vsync alignment |
@@ -603,7 +603,7 @@ collide across hosts, extend the tuple with a host id, but keep the bytewise ord
 **What the spec says.** Placement is hierarchical and local (C-17). A transform is translation
 plus uniform scale (C-18). Moving a Composite changes its transform, not its members' (C-19).
 Reparenting preserves the world transform (C-22). Geometry is semantically inert (C-23).
-Footprint is derived (C-31). Only Blockies are hit-tested (S-40).
+Footprint is derived (C-31). Only Blockies are hit-tested (S-51).
 
 **Where the cost comes from.** Resolving a world transform is a walk to the root: `O(D)` matrix
 compositions. Doing it per entity per frame is `O(N·D)`. At `D = 10` and `N = 10⁴`, that is
@@ -623,7 +623,7 @@ compositions. Doing it per entity per frame is `O(N·D)`. At `D = 10` and `N = 1
   approximate, rebuilt, LOD-specific, or GPU-resident without affecting any trace. Build one
   BVH or quadtree per generation, share it across views, and query it per view.
 - **Hit testing uses the same index.** Broadphase by AABB, narrowphase by the Blueprint's appearance.
-  Only Blockies are tested (S-40), so Composite chrome never enters the candidate set.
+  Only Blockies are tested (S-51), so Composite chrome never enters the candidate set.
 - **SIMD the batch.** Uniform scale plus translation is a 2D affine transform: four multiplies
   and four adds per entity, perfect for SIMD over 8 entities at a time. AABB union is `min`/`max`
   over pairs, also vectorisable.
@@ -810,8 +810,8 @@ parallelism is wrong, regardless of speed.
 
 **What the spec says.** Validation is three passes: structural, cross-reference, invariant
 (C-48). A structural or cross-reference failure rejects the document (C-49). State is validated
-after every step (P-6). Every Composite operation is validated against S-6–S-43 before commit
-(S-44).
+after every step (P-6). Every Composite operation is validated against S-7–S-54 before commit
+(S-55).
 
 **Where the cost comes from.** Three quadratic traps:
 

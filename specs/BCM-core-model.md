@@ -1,8 +1,8 @@
 # BCM — Blockies Core Model
 
-**Version:** 0.1.0-draft
+**Version:** 0.2.0-draft
 **Status:** Proposed. Normative once ratified.
-**Derived from:** decisions 0001–0008, `architecture/fsm-inventory.md`, `schema/0001-minimal-model.md`.
+**Derived from:** decisions 0001–0013, `architecture/fsm-inventory.md`, `schema/0001-minimal-model.md`.
 **Supersedes:** the v0.1 family's ontology (Composite-as-Blockie, `kind: atomic | composite`,
 Computer/Drawing as primitive Blueprints).
 
@@ -14,10 +14,9 @@ cited: `C-12` is a core requirement, not a section.
 ## 2. Scope and authority
 
 BCM defines **what exists** in a World, how it is identified, placed, and related, and which
-values are derived. It does not define execution (BPS) or Composite operations (BCS). Value type
-expressions and value semantics are owned by the Blockies Value Type System (BTS); where the v0.1 BTS
-conflicts with D-020 (typed value equality) and D-021 (staged resolution), this document and the
-decisions prevail.
+values are derived. It does not define execution (BPS), Composite operations (BCS), value type
+semantics (BTS), value stabilisation (BVS), effects (BFX), wire envelopes/operations (BPR), or
+canonical encoding (BENC).
 
 | Concern | Owner |
 |---|---|
@@ -25,15 +24,21 @@ decisions prevail.
 | Run lifecycle, host contract, steps, scheduling, inbox, dispatch, failure classes | BPS |
 | Composite origins, membership operations, manager designation, aliases, folds, presentation | BCS |
 | Value type expressions, values, assignability, equality | BTS + D-020 |
+| Pure function contracts, value dependency graph, value phase, folds, statuses | BVS |
+| Effect declarations, outbox, completion events | BFX |
+| Wire envelopes, operations, authority scopes, step ABI, sessions/views | BPR |
+| Canonical encoding and definition digests | BENC |
 | Document shape | `blockies-0.schema.json` |
+| Alias lists, Composite definitions, run event emissions, derived placement scope, geometry descriptor, run archival, designation epoch | D-048–D-054 |
+| Authority scopes, idempotency, resolution/versioning, canonical encoding, effects shape | D-067–D-071 |
 
 The schema defines shape; the specifications define meaning. Neither redefines the other.
 
 ## 3. Entities
 
-**C-1.** A World contains exactly four kinds of first-class entity: **Blockie**, **Composite**,
-**Run**, and the two **definitions** (Blueprint, Process definition). Nothing else is an
-entity.
+**C-1.** A World contains exactly three kinds of runtime entity: **Blockie**, **Composite**, and
+**Run**; and three kinds of definition: **Blueprint**, **Process definition**, and **Composite
+definition**. Nothing else is an entity.
 
 **C-2.** A Blockie is a persistent, independently identifiable inhabitant with exactly one pinned
 Blueprint, configuration, Blockie state, and an optional placement. A Blockie has no mode, no owner
@@ -59,7 +64,9 @@ exactly one Blockie (BPS).
 
 **C-5.** A Blueprint is an immutable, digest-pinned plan: appearance, state and config
 schemas, ports, and optional logic. A Process definition is an immutable, digest-pinned
-executable contract (BPS).
+executable contract (BPS). A Composite definition is an immutable, digest-pinned template of
+local nodes, aliases, folds, and presentation from which template-origin Composites are
+instantiated (BCS).
 
 **C-6.** Definitions are never entities in a World's runtime sense. They are pinned references or
 embedded documents, and they never carry instance state.
@@ -80,7 +87,9 @@ runs, and every terminal run the host has ever carried.
 ## 5. The World document
 
 **C-11.** A World is a single document with separate tables: `frame`, `definitions`, `blockies`,
-`composites`, `placements`, `connections`, `runs`. The schema is normative for shape.
+`composites`, `placements`, `connections`, `runs`, and optional `policy`. The definitions table
+has published and embedded sections, each holding blueprints, processes, and composites. The
+schema is normative for shape.
 
 **C-12.** The Process Registry (`runs`) is authoritative for occupancy. No field anywhere else may
 record whether a Blockie is occupied.
@@ -89,7 +98,9 @@ record whether a Blockie is occupied.
 `placements`. A dissolved Composite is absent from `composites`. Neither is encoded as `null`.
 
 **C-14.** Derived values — occupancy, footprint, display status, attention, availability, run
-counts — MUST NOT be stored. They are functions of the tables (section 8).
+counts — MUST NOT be stored. They are functions of the tables (section 8). The designation epoch
+(`Composite.designationEpoch`) and the materialised manager grant (`Run.grant`) are authority
+records, not derived projections, and are stored exceptions to this rule.
 
 **C-15.** Runtime-only information — committed generations, derived outputs, event queues, dirty
 flags, effect outboxes, view state — MUST NOT appear in the World document.
@@ -97,12 +108,13 @@ flags, effect outboxes, view state — MUST NOT appear in the World document.
 ## 6. Frame and placement
 
 **C-16.** A World has exactly one Frame. The Frame is the root coordinate scope and carries a
-space tag. `2d` is the only conforming space in 0.1.
+space tag. `2d` is the only conforming space in 0.x.
 
-**C-17.** Placement is hierarchical and local: an entity's placement is relative to its nearest
-placed ancestor scope — its Composite if it has one, otherwise the Frame.
+**C-17.** Placement is hierarchical and local: an entity's placement is relative to its direct
+Composite if it has one, otherwise the Frame. The scope is derived from membership and is not
+stored on the placement record. An entity is visible only if every enclosing scope is placed.
 
-**C-18.** A transform is translation plus uniform scale. Rotation is not part of 0.1, because
+**C-18.** A transform is translation plus uniform scale. Rotation is not part of 0.x, because
 rotation composed with non-uniform scale is not closed and would make reparenting lossy.
 
 **C-19.** A Composite stores its own transform. Moving a Composite changes that transform; member
@@ -112,7 +124,8 @@ local placements do not change.
 and is not hit-tested.
 
 **C-21.** An unplaced Composite has no origin, so its members cannot resolve to world coordinates
-and MUST NOT be drawn, regardless of their own placement records. Their placements still exist.
+and MUST NOT be drawn, regardless of their own placement records. Their placements still exist
+and remain relative to that Composite.
 
 **C-22.** Reparenting and scope changes MUST preserve the entity's world transform.
 
@@ -157,7 +170,8 @@ Each of these is a function; none is stored.
 non-terminal state, otherwise `vacant`. The words `computing` and `drawing` are retired as
 normative vocabulary.
 
-**C-29. Display status.** Derived from run status, wait reason, and acknowledgement:
+**C-29. Display status.** Derived from run status, wait reason, and acknowledgement, in this
+precedence order:
 
 | Registry | Display |
 |---|---|
@@ -167,25 +181,33 @@ normative vocabulary.
 | `suspended` | `paused` |
 | `succeeded` unacknowledged | `done` |
 | `cancelled` unacknowledged | `cancelled` |
-| `failed` | `error` |
-| terminal and acknowledged | none |
+| `failed` unacknowledged | `error` |
+| terminal with `ack: acknowledged` or `ack: expired` | none |
+
+Acknowledgement is ignored for non-terminal Runs. `blocked` here means only a Run waiting on a
+human reason; the computation projection uses `stalled` (F-19).
 
 **C-30. Manager availability.** A manager is available if its Run is in any non-terminal state.
 Designation and availability are separate: designation is state, availability is a query.
 
 **C-31. Footprint.** A Composite's footprint is the union of its children's world-space bounds,
-ignoring unplaced children and unplaced subtrees.
+derived from each Blockie's geometry and transforms (C-33), ignoring unplaced children and
+unplaced subtrees.
 
 **C-32. Output availability.** A port with `producer: process` is unavailable when its host is
 vacant. Unavailability is never replaced by a default or a stale value.
 
 ## 9. Blueprints
 
-**C-33.** A Blueprint declares an appearance (opaque geometry descriptor plus a renderer
-package reference), state and config schemas with initial values, ports, and optional compute and
-reduce logic.
+**C-33.** A Blueprint declares an appearance (a geometry descriptor plus a renderer package
+reference), state and config schemas with initial values, ports, and optional compute and reduce
+logic. The geometry descriptor is renderer-independent and closed: `{kind: "rect", width, height}`
+with positive width and height, whose local bounds are
+`[-width/2, width/2] × [-height/2, height/2]` centred on the entity's transform origin. Styling
+and detailed drawing belong to the renderer package; hit-testing and footprint use only the
+geometry descriptor.
 
-**C-34.** Every port declares direction, kind, and a value type. A value output MAY declare
+**C-34.** Every port declares direction, kind, and a value type. Every value output MUST declare
 `producer: compute | process`. An event input MAY declare `claimable: true`. Neither is legal
 anywhere else.
 
@@ -199,18 +221,24 @@ capabilities requires a new version. A World never silently resolves a different
 
 **C-37.** At most one active Run per Blockie.
 **C-38.** Exactly one host Blockie per Run.
-**C-39.** At most one direct Composite per Blockie.
+**C-39.** At most one direct Composite per entity: a Blockie or a Composite is a direct member of
+at most one Composite.
 **C-40.** Containment and process parentage are both acyclic.
 **C-41.** At most one manager per Composite; the manager MUST be a direct member with role `brain`
 or `member` and MUST be occupied. Exactly one Brain per Composite; the Brain MUST be a direct
-member with role `brain` and MUST be a Blockie. A Part MUST be a Blockie and MUST be vacant.
-**C-42.** Every alias has exactly one source; alias chains terminate at a member port or a fold.
+member with role `brain` and MUST be a Blockie. A Part MUST be a Blockie and MUST be vacant. Every
+Composite carries a monotonic designation epoch starting at 0; a manager's grant records the
+epoch at which it was issued and MUST match the Composite's current epoch. A Run MUST NOT hold a
+grant for a Composite whose designation does not name that Run.
+**C-42.** Every alias has at least one binding; a public value output has exactly one binding;
+public inputs and event outputs may have several. Alias chains terminate at a member port or a
+fold.
 **C-43.** A value output has exactly one effective producer; a value input has at most one.
 **C-44.** A Composite MUST have at least one child other than its Brain while assembled. Removing
 the last such child dissolves the Composite; the Brain becomes a standalone Blockie.
 **C-45.** A Run never writes the World document and never writes its host's Blockie state.
 **C-46.** A terminal Run, the clearing of its manager designation, and the resulting output
-unavailability MUST commit in one generation.
+unavailability MUST become observable in one committed generation.
 **C-47.** No connection addresses a member port from outside its owning Composite. An alias or fold
 MUST NOT source a Part; Parts are driven by the Brain through internal connections.
 
@@ -223,9 +251,10 @@ reference resolves and every type relation holds), then invariant.
 load.
 
 **C-50.** An invariant failure whose repair is unambiguous MUST be repaired with a diagnostic
-rather than rejected. The only repair in 0.1 is a dangling manager designation: if the manager Run
-is terminal or the manager is no longer a direct member, the designation is cleared and the
-Composite becomes unmanaged. A missing, duplicate, or non-Blockie Brain is rejected, not repaired.
+rather than rejected. The only load-time repair in 0.x is a dangling manager designation: if the manager Run
+is terminal or the manager is no longer a direct member, the designation is cleared, the
+Composite's designation epoch increments, any grant is removed, and the Composite becomes
+unmanaged. A missing, duplicate, or non-Blockie Brain is rejected, not repaired.
 
 **C-51.** State or configuration that fails its declared type MUST reject. It is never coerced,
 defaulted, or partially applied.
@@ -241,26 +270,47 @@ to roles. Bindings are session state and MUST NOT appear in the document.
 **C-54.** Verbs are `deliver`, `read`, `mutate`, and `run`. Nothing is granted by default; a role
 with no matching grant is denied.
 
-**C-55.** Scopes are `world`, `entities`, and `endpoints`. A grant on a Composite covers its
-public aliases only; it never reaches a member port, member state, or a nested Composite's
+**C-55.** Scopes are `world`, `entities`, and `endpoints`. An entity grant covers that entity's own
+record and public interface; on a Composite it covers the Composite record and its public aliases
+only. It never reaches a member record, member port, member state, or a nested Composite's
 internals.
 
 **C-56.** Authority is checked once, when an external event or command enters the World. Alias
 resolution, forwarding, dispatch, and child notification are authorised by structure and MUST NOT
 be re-checked against the acting principal.
 
-**C-57.** The owner principal has implicit `mutate` and `run` on any World it loads. Policy governs
-sessions, not the file holder. A renderer is never an enforcement point.
+**C-57.** The owner principal has implicit `deliver`, `read`, `mutate`, and `run` on any World it
+loads. Policy governs sessions, not the file holder. A renderer is never an enforcement point.
 
-## 13. Conformance
+**C-58.** A document operation requires the matching grant on every entity whose stored record
+changes. Creating a fresh entity requires `mutate` on its containing Composite or on the World;
+adopting an existing unowned entity requires `mutate` on both the entity and the Composite;
+connecting requires `mutate` on both endpoint owners; placement changes require `mutate` on each
+entity whose placement changes; `run` applies to the host Blockie or the World, never to a Run id
+or a Composite's members. All required scopes are checked at the boundary before staging; structural
+side effects of an admitted operation proceed under that single check (C-56). The operation table
+is in BPR.
+
+## 13. Definitions and versioning
+
+**C-59.** A `DefRef` resolves to a definition matching `(id, version, digest)` in the World's
+embedded definitions or the host's published registry. Unresolved, missing, or digest-mismatched
+references reject. Duplicate embedded definitions with the same id/version reject; published
+definitions with the same `(id, version)` and differing digests reject as ambiguous.
+
+**C-60.** The document `protocol` is `blockies/0.<minor>`. A reader MUST reject a protocol pattern
+it does not implement and MUST NOT coerce unknown fields; schema objects are closed. Adding a
+document field requires a protocol version bump.
+
+## 14. Conformance
 
 An implementation claiming BCM conformance MUST: parse and validate the canonical document;
 preserve identity across every structural change; derive occupancy, status, availability, and
 footprint rather than storing them; enforce C-37 through C-47; and pass the `schema` and
 `validator` vectors in `schema/0002-conformance-fixtures.md`.
 
-## 14. Not owned here
+## 15. Not owned here
 
 Run execution and scheduling (BPS). Composite operations and interface semantics (BCS). Value type
-expressions, assignability, and equality (BTS + D-020). Document encoding for digesting — still
-open.
+expressions, assignability, and equality (BTS + D-020). Compute/value-phase semantics (BVS).
+Effects (BFX). Wire protocol/operations (BPR). Document encoding for digesting (BENC).

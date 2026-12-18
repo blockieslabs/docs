@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foundations glossary · Blockies</title>
+<link rel="stylesheet" href="../assets/site.css">
+<script>try{var t=localStorage.getItem("blockies-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-root="..">
+<div id="nav"></div>
+<main>
+  <p class="crumb"><a href="../index.html">Blockies</a> / <a href="index.html">Foundations</a></p>
+  <h1 id="glossary">Foundations glossary</h1>
+  <p class="lede">The words from the type-theory thread, in plain language, with a note on where
+  each one shows up in Blockies. Terms are alphabetical; the main architectural glossary is
+  <a href="../glossary.html">here</a>.</p>
+
+  <dl class="gloss">
+
+    <dt id="axiom">axiom</dt>
+    <dd>A claim accepted without proof. A formal system starts with axioms and derives theorems from
+      them. Lean also lets you declare axioms with <code>axiom</code>; every theorem that uses one is
+      only as trustworthy as the axiom.
+      <span class="see">→ <a href="formal-systems.html#anatomy">Formal systems</a></span></dd>
+
+    <dt id="beta-reduction">beta reduction (β)</dt>
+    <dd>The computation rule for function application: <code>(λx. e) a</code> becomes <code>e</code>
+      with <code>x</code> replaced by <code>a</code>. One of the reductions the kernel uses to decide
+      definitional equality.
+      <span class="see">→ <a href="formal-systems.html#rewriting">Rewriting</a></span></dd>
+
+    <dt id="canonical-form">canonical form</dt>
+    <dd>A unique normal representation of a value. Two values are the same for identity purposes
+      when they have the same canonical form. In Blockies, this is the missing canonical encoding
+      used for digests.
+      <span class="see">→ <a href="blockies.html#canonical">Canonical forms</a></span></dd>
+
+    <dt id="canonicity">canonicity</dt>
+    <dd>The property that a closed term of an inductive type reduces to a constructor (or a
+      canonical value), so computation does not get stuck at a neutral term. It is one of the
+      metatheoretic properties that make a type theory usable as a programming language.
+      <span class="see">→ <a href="formal-systems.html#rewriting">Rewriting</a></span></dd>
+
+    <dt id="capability">capability</dt>
+    <dd>A value that authorises a specific action on a specific scope. It cannot be forged, and it
+      can be revoked by invalidating its epoch. In Blockies, a manager's
+      <code>composite.dispatch</code> grant is a capability.
+      <span class="see">→ <a href="blockies.html#authority">Authority</a></span></dd>
+
+    <dt id="cic">CIC (Calculus of Inductive Constructions)</dt>
+    <dd>A family of dependent type theories with inductive types, recursors, and universes. It is
+      the foundation of Coq/Rocq and the rough family Lean belongs to. "CIC" is a family, not one
+      fixed calculus.
+      <span class="see">→ <a href="dependent-types.html#cic">Dependent types</a></span></dd>
+
+    <dt id="confluence">confluence</dt>
+    <dd>The property that if a term can be reduced in two ways, both reductions can be continued to
+      a common term. With termination, it gives every term a unique normal form. This is what lets a
+      rewrite system decide equality.
+      <span class="see">→ <a href="formal-systems.html#rewriting">Rewriting</a></span></dd>
+
+    <dt id="consistency">consistency</dt>
+    <dd>The property that a formal system does not derive <code>False</code>. An inconsistent system
+      proves everything, which makes it useless as a logic. A proof assistant's kernel is designed to
+      preserve consistency relative to its axioms.
+      <span class="see">→ <a href="formal-systems.html#syntax-semantics">Soundness</a></span></dd>
+
+    <dt id="curry-howard">Curry–Howard correspondence</dt>
+    <dd>The dictionary between propositions and types, and between proofs and programs. A proof of
+      <code>A → B</code> is a function from proofs of <code>A</code> to proofs of <code>B</code>; a
+      proof of <code>A ∧ B</code> is a pair. Checking the proof becomes type checking.
+      <span class="see">→ <a href="propositions.html">Propositions as types</a></span></dd>
+
+    <dt id="de-bruijn-criterion">de Bruijn criterion</dt>
+    <dd>The principle that a proof should be a formal object checkable by a small, independent
+      program. The proof term is the interface between the large front end and the small kernel.
+      <span class="see">→ <a href="proof-assistants.html#de-bruijn">Proof assistants</a></span></dd>
+
+    <dt id="definitional-equality">definitional equality</dt>
+    <dd>Equality that the kernel can see by reducing terms. <code>2 + 2</code> and <code>4</code> are
+      definitionally equal; <code>0 + n</code> and <code>n</code> may not be, for a variable
+      <code>n</code>. Definitional equality implies propositional equality, but not conversely.
+      <span class="see">→ <a href="formal-systems.html#lean-example">A Lean-shaped example</a></span></dd>
+
+    <dt id="decidability">decidability</dt>
+    <dd>A property is decidable if an algorithm always returns yes or no. Type checking a given
+      term is decidable in many type theories; proof search is not. This is why a kernel can be a
+      checker while tactics and AI do the searching.
+      <span class="see">→ <a href="propositions.html#checking-finding">Checking versus finding</a></span></dd>
+
+    <dt id="dependent-type">dependent type</dt>
+    <dd>A type that mentions a value: <code>Vec A n</code> (a list of length <code>n</code>),
+      <code>Fin n</code> (a number less than <code>n</code>), <code>Packet s</code> (a packet in
+      state <code>s</code>). The property becomes part of the type.
+      <span class="see">→ <a href="dependent-types.html">Dependent types</a></span></dd>
+
+    <dt id="derivation">derivation</dt>
+    <dd>A finite tree of inference-rule applications. The bottom line is the conclusion; the leaves
+      are axioms or assumptions. A theorem is a judgement with a derivation.
+      <span class="see">→ <a href="formal-systems.html#anatomy">Formal systems</a></span></dd>
+
+    <dt id="elaborator">elaborator</dt>
+    <dd>The part of a proof assistant that turns human-friendly surface syntax into a fully explicit
+      term: it fills implicit arguments, resolves overloads and type classes, and inserts coercions.
+      It is large and untrusted; the kernel checks its output.
+      <span class="see">→ <a href="formal-systems.html#pipeline">The Lean pipeline</a></span></dd>
+
+    <dt id="erasure">erasure</dt>
+    <dd>Removing information that does not affect the result. Lean erases proofs in
+      <code>Prop</code> at runtime because they are proof-irrelevant. In Blockies, placement should
+      be erased from the semantic input: the transaction engine should not be able to see geometry.
+      <span class="see">→ <a href="blockies.html#placement">Placement is erased</a></span></dd>
+
+    <dt id="formal-system">formal system</dt>
+    <dd>A language of formulas or terms, a set of judgements, axioms, and inference rules. A
+      derivation is a finite tree of rule applications; a theorem is a judgement with a derivation.
+      <span class="see">→ <a href="formal-systems.html#anatomy">Formal systems</a></span></dd>
+
+    <dt id="godel">Gödel's incompleteness theorems</dt>
+    <dd>Two theorems showing that no effective, consistent formal system strong enough for
+      arithmetic is complete: there are true statements it cannot prove, and it cannot prove its own
+      consistency internally. This is why proof assistants aim for soundness and usability, not
+      completeness.</dd>
+
+    <dt id="hol">HOL (Higher-Order Logic)</dt>
+    <dd>A logic with simple types that can quantify over functions and predicates. Isabelle/HOL and
+      HOL Light are built on it. HOL is a type theory, but not a <em>dependent</em> one: a type
+      cannot mention a value.
+      <span class="see">→ <a href="proof-assistants.html#landscape">The landscape</a></span></dd>
+
+    <dt id="inductive-type">inductive type</dt>
+    <dd>A type defined by its constructors: <code>Nat</code> from <code>zero</code> and
+      <code>succ</code>; <code>List A</code> from <code>nil</code> and <code>cons</code>;
+      <code>Eq</code> from <code>rfl</code>. Inductive types come with recursors that give
+      structural recursion and induction.
+      <span class="see">→ <a href="dependent-types.html#cic">CIC</a></span></dd>
+
+    <dt id="inference-rule">inference rule</dt>
+    <dd>A rule for deriving a conclusion from premises, usually written with the premises above a
+      line and the conclusion below. Rules are read forward to build a derivation and backward to
+      check one.
+      <span class="see">→ <a href="formal-systems.html#anatomy">Formal systems</a></span></dd>
+
+    <dt id="judgement">judgement</dt>
+    <dd>A claim a formal system can make, such as <code>n : Nat</code> ("<code>n</code> is a natural
+      number") or <code>Γ ⊢ e : τ</code> ("in context <code>Γ</code>, <code>e</code> has type
+      <code>τ</code>"). A derivation ends in a judgement.
+      <span class="see">→ <a href="formal-systems.html#anatomy">Formal systems</a></span></dd>
+
+    <dt id="kernel">kernel</dt>
+    <dd>The small, trusted program that checks proof terms. Everything else — parser, elaborator,
+      tactics, automation, AI — is outside the trust boundary. In Blockies, A1 is the kernel.
+      <span class="see">→ <a href="proof-assistants.html">Proof assistants</a></span></dd>
+
+    <dt id="lcf">LCF</dt>
+    <dd>The Edinburgh LCF project, which introduced the architecture of an abstract theorem type
+      constructed only by inference rules, with tactics as untrusted programs. It is the ancestor of
+      modern tactic languages and small-kernel proof assistants.</dd>
+
+    <dt id="lean">Lean</dt>
+    <dd>A dependently typed programming language and proof assistant. Lean 4's kernel is a
+      CIC-family dependent type theory; its elaborator, tactics, and mathlib are the large untrusted
+      layer around it.
+      <span class="see">→ <a href="proof-assistants.html#landscape">The landscape</a></span></dd>
+
+    <dt id="logical-strength">logical strength</dt>
+    <dd>How much a formal system can prove, independent of how convenient it is. Comparing systems by
+      logical strength is different from comparing them by ergonomics, static knowledge, or trust.
+      This is Aram's §1/§2 distinction.
+      <span class="see">→ <a href="constraints.html#two-questions">Two questions</a></span></dd>
+
+    <dt id="metatheory">metatheory</dt>
+    <dd>The mathematical study of a formal system itself: consistency, normalisation, canonicity,
+      decidability, and expressiveness. Proof theory is the part that studies proofs and derivations
+      as objects.
+      <span class="see">→ <a href="formal-systems.html#syntax-semantics">Soundness</a></span></dd>
+
+    <dt id="normal-form">normal form</dt>
+    <dd>A term with no reducible subterm. In a confluent, terminating rewrite system, every term has
+      a unique normal form. The kernel reduces terms to normal forms to decide definitional
+      equality.
+      <span class="see">→ <a href="formal-systems.html#rewriting">Rewriting</a></span></dd>
+
+    <dt id="normalization">normalisation</dt>
+    <dd>The process of reducing a term to normal form. <em>Strong normalisation</em> means every
+      reduction sequence terminates; <em>weak normalisation</em> means some sequence does. It is the
+      property that lets computation be used inside type checking.</dd>
+
+    <dt id="parametricity">parametricity</dt>
+    <dd>The property that a polymorphic function cannot inspect the values it is polymorphic in; it
+      can only use their structure. A function <code>∀ a, List a → List a</code> can reverse or
+      duplicate, but cannot read the elements as numbers. It gives theorems for free.</dd>
+
+    <dt id="pi-type">Pi type (Π)</dt>
+    <dd>A dependent function type: <code>Π x : A, B x</code> is the type of functions that take an
+      <code>x : A</code> and return a <code>B x</code>. It is the type-theoretic form of "for every
+      <code>x</code>, ...".
+      <span class="see">→ <a href="dependent-types.html#pi-sigma">Π and Σ</a></span></dd>
+
+    <dt id="proof-term">proof term</dt>
+    <dd>The term that represents a proof. Its type is the statement it proves. The kernel checks that
+      the term has the type; the term can be stored, composed, and checked independently.
+      <span class="see">→ <a href="propositions.html#tiny-proofs">Three tiny proofs</a></span></dd>
+
+    <dt id="proof-irrelevance">proof irrelevance</dt>
+    <dd>In Lean's <code>Prop</code>, any two proofs of the same proposition are equal. Proofs carry
+      no data, so they can be erased at runtime. This is why a <code>theorem</code> proof does not
+      compute a result.
+      <span class="see">→ <a href="propositions.html#lean">Where Lean sits</a></span></dd>
+
+    <dt id="proof-theory">proof theory</dt>
+    <dd>The study of formal proofs as objects: derivations, normalisation, cut elimination,
+      consistency, and the structure of proofs. It is the part of metatheory closest to the thread.
+      <span class="see">→ <a href="formal-systems.html#anatomy">Formal systems</a></span></dd>
+
+    <dt id="prop">Prop</dt>
+    <dd>In Lean, the sort of propositions. It is impredicative and proof-irrelevant: any two proofs
+      of the same proposition are equal, and proofs can be erased at runtime. Data lives in
+      <code>Type</code>, not <code>Prop</code>.
+      <span class="see">→ <a href="propositions.html#lean">Where Lean sits</a></span></dd>
+
+    <dt id="propext">propext</dt>
+    <dd>Propositional extensionality: logically equivalent propositions are equal. A standard
+      classical axiom in Lean; it appears in <code>#print axioms</code> for many theorems.</dd>
+
+    <dt id="propositional-equality">propositional equality</dt>
+    <dd>Equality as a type, <code>a = b</code>, with proofs. It is weaker than definitional equality:
+      every definitional equality gives <code>rfl</code>, but a propositional equality may need
+      induction, rewriting, or a lemma.
+      <span class="see">→ <a href="formal-systems.html#lean-example">A Lean-shaped example</a></span></dd>
+
+    <dt id="quotient-type">quotient type</dt>
+    <dd>A type whose elements are equivalence classes under a relation. Lean's <code>Quot</code>
+      with <code>Quot.sound</code> identifies equivalent elements; quotient types are needed for
+      much of mathematics.
+      <span class="see">→ <a href="dependent-types.html#cic">CIC</a></span></dd>
+
+    <dt id="recursor">recursor</dt>
+    <dd>The primitive elimination rule for an inductive type. It gives structural recursion and
+      induction: <code>Nat.rec</code> lets you define a function by cases on <code>zero</code> and
+      <code>succ</code>. Pattern matching is elaborated into recursors.</dd>
+
+    <dt id="rewriting">rewriting (term rewriting)</dt>
+    <dd>A computation model based on oriented equations <code>l → r</code>. A subterm matching
+      <code>l</code> is replaced by <code>r</code>. Confluence and termination give unique normal
+      forms. Lean's kernel uses β, δ, ι, ζ, and η reduction.
+      <span class="see">→ <a href="formal-systems.html#rewriting">Rewriting</a></span></dd>
+
+    <dt id="sigma-type">Sigma type (Σ)</dt>
+    <dd>A dependent pair type: <code>Σ x : A, B x</code> is the type of pairs <code>⟨x, b⟩</code>
+      where <code>x : A</code> and <code>b : B x</code>. It is the type-theoretic form of "there
+      exists <code>x</code> such that ...", with a witness.
+      <span class="see">→ <a href="dependent-types.html#pi-sigma">Π and Σ</a></span></dd>
+
+    <dt id="soundness">soundness</dt>
+    <dd>The property that if a system derives a formula, the formula is true in every model. A sound
+      system does not prove false things. This is the property a proof assistant's kernel is designed
+      to preserve.
+      <span class="see">→ <a href="formal-systems.html#syntax-semantics">Syntax and semantics</a></span></dd>
+
+    <dt id="tactic">tactic</dt>
+    <dd>A program that manipulates a proof goal and eventually produces a proof term.
+      <code>simp</code>, <code>rw</code>, <code>omega</code>, <code>ring</code>, and
+      <code>decide</code> are tactics. Tactics are untrusted; the kernel checks the term they
+      produce.
+      <span class="see">→ <a href="proof-assistants.html#lean-checks">What Lean checks</a></span></dd>
+
+    <dt id="totality">totality</dt>
+    <dd>A function is total if it is defined on every input. In dependent type theory, termination
+      checking and indexed types help make total functions the norm; a partial function needs an
+      explicit <code>Option</code> or a restricted domain.
+      <span class="see">→ <a href="dependent-types.html#stronger-than-test">Why stronger than a test</a></span></dd>
+
+    <dt id="type">type</dt>
+    <dd>A classification of terms. In logic, a type can be read as a proposition; in programming, as
+      the shape of a value. In dependent type theory, a type can mention values.
+      <span class="see">→ <a href="propositions.html#dictionary">The dictionary</a></span></dd>
+
+    <dt id="type-checking">type checking</dt>
+    <dd>Given a term and a type, deciding whether the term has that type. The kernel does this; it
+      is mechanical, not proof search. Type checking is not the same as type inference.
+      <span class="see">→ <a href="formal-systems.html#type-safety">Type theory and type safety</a></span></dd>
+
+    <dt id="type-inference">type inference</dt>
+    <dd>Reconstructing types that the programmer did not write. ML and Haskell infer most types;
+      Lean infers implicit arguments and universe levels. Inference can be incomplete or
+      undecidable, which is why annotations and error messages matter.</dd>
+
+    <dt id="type-safety">type safety</dt>
+    <dd>The combination of progress and preservation: a well-typed program does not get stuck, and
+      each step preserves well-typedness. It is a property of a type system, not a synonym for type
+      theory. Blockies needs the document-system version: every command commits or is rejected, and
+      every commit preserves the World invariants.
+      <span class="see">→ <a href="blockies.html#preservation">Preservation and progress</a></span></dd>
+
+    <dt id="type-soundness">type soundness</dt>
+    <dd>Often used interchangeably with type safety: the guarantee that well-typed programs do not
+      get stuck, and that the type system's rules are consistent with the language's semantics.
+      <span class="see">→ <a href="formal-systems.html#type-safety">Type theory and type safety</a></span></dd>
+
+    <dt id="type-system">type system</dt>
+    <dd>A particular set of rules for assigning types and rejecting ill-typed programs. Hindley–Milner
+      inference, Rust's borrow checker, and Lean's dependent type theory are different type systems.
+      <span class="see">→ <a href="formal-systems.html#type-safety">Type theory and type safety</a></span></dd>
+
+    <dt id="type-theory">type theory</dt>
+    <dd>The mathematical study of types and typing rules, and a family of formal systems used as
+      foundations for logic and programming. Lean, Coq/Rocq, and Agda are dependently typed; Haskell
+      and Rust have their own type systems. Type theory is broader than type safety.
+      <span class="see">→ <a href="formal-systems.html#type-safety">Type theory and type safety</a></span></dd>
+
+    <dt id="universe">universe</dt>
+    <dd>A level in the hierarchy of types: <code>Type u : Type (u+1)</code>. The hierarchy exists
+      because <code>Type : Type</code> is inconsistent (Girard's paradox). Lean's <code>Prop</code>
+      is impredicative; <code>Type</code> is predicative.
+      <span class="see">→ <a href="dependent-types.html#price">The price</a></span></dd>
+
+    <dt id="verification">verification</dt>
+    <dd>Checking that a program or proof meets a specification. In the thread, the relevant sense is
+      proof verification: the kernel checks a proof term against a statement. It is not the same as
+      testing, which samples behaviour.</dd>
+
+  </dl>
+
+  <div class="next">
+    <a href="blockies.html">← Lessons for Blockies</a>
+    <a href="index.html">Back to the argument →</a>
+  </div>
+</main>
+<script src="../assets/vendor/pele.global.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

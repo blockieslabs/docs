@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The argument, unpacked · Blockies</title>
+<link rel="stylesheet" href="../assets/site.css">
+<script>try{var t=localStorage.getItem("blockies-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-root="..">
+<div id="nav"></div>
+<main>
+  <p class="crumb"><a href="../index.html">Blockies</a> / Foundations</p>
+  <h1 id="argument">The argument, unpacked</h1>
+  <p class="lede">In early December, Dan Ghica, Jonathan Blow and Aram Hăvărneanu argued on X about
+  whether type theory deserves credit for the success of AI proofs. Blow asked the question that
+  matters: Lean looked like a string rewriter, so what does <strong>"a proposition is a type"</strong>
+  actually buy? This section answers that from zero, then asks what Blockies should take from it.</p>
+
+  <div class="callout">
+    <span class="label">How to read this section</span>
+    <p>You do not need to know logic, lambda calculus, or Lean. Every term is defined where it first
+    appears, and there is a <a href="glossary.html">foundations glossary</a>. The five pages after
+    this one explain the ideas; <a href="blockies.html">Lessons for Blockies</a> turns them into
+    architecture, and the glossary collects the terms.</p>
+  </div>
+
+  <h2 id="thread">The thread in one table</h2>
+  <p>Three different claims are tangled together. Separating them is most of the work.</p>
+
+  <table>
+    <thead><tr><th>Who</th><th>What they said</th><th>What the claim is really about</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Dan Ghica</strong></td>
+        <td>"Without proof assistants nobody would take massive AI proofs seriously at all."</td>
+        <td><strong>Trust.</strong> A large proof needs a checker that is more reliable than human
+        review.</td>
+      </tr>
+      <tr>
+        <td><strong>Jonathan Blow</strong></td>
+        <td>"[Lean] just looks like a string rewriter to me. What is type theory necessary for?"</td>
+        <td><strong>Necessity.</strong> If the bottom is rewriting, what does the type layer add?</td>
+      </tr>
+      <tr>
+        <td><strong>Aram Hăvărneanu</strong></td>
+        <td>"Lean is a formal system. Some formal systems are type theories. Asking whether Lean
+        'requires' type theory is a category error. The defining aspect of Lean is that it
+        <em>is</em> a type theory."</td>
+        <td><strong>Category.</strong> Lean is not a rewriter that happens to use types. The type
+        theory is the system; the rewriting is how it computes.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p class="small">Quotations are excerpts. The emphasis in the Aram quote is his.</p>
+
+  <p>Aram's long reply then makes four moves, which are the four ideas this section explains:</p>
+  <ol>
+    <li><strong>The bottom is not the whole.</strong> Every formal system has a computational
+    bottom; that does not make the surface language irrelevant. All programs compile to machine
+    code, but that does not make C and Jai the same language.</li>
+    <li><strong>"Can it be done otherwise?" is the wrong test.</strong> At the level of raw
+    provability, many formalisms can do the same mathematics. At the level of what you can know
+    statically, compose, automate, and trust, the choice matters enormously.</li>
+    <li><strong>Type theory is a bridge.</strong> It is close enough to how mathematicians actually
+    work to be usable, and formal enough to be checked by a machine. The alternative is usually a
+    low-level formalism with a second, ad-hoc language built on top.</li>
+    <li><strong>Dependent types close the loop.</strong> They let one language type a program and
+    state a property of that same program. That is the argument that goes beyond ergonomics.</li>
+  </ol>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart TB
+  Q["Blow's question<br/>what does a proposition-as-type buy?"] --> F["Formal systems<br/>what Lean is at the bottom"]
+  Q --> P["Propositions as types<br/>why checking is type checking"]
+  P --> D["Dependent types<br/>why one language can talk about programs"]
+  D --> PA["Proof assistants<br/>kernel, trust, AI"]
+  F --> C["Constraints buy knowledge<br/>the goto and Jai analogies"]
+  D --> C
+  PA --> C
+  C --> B["Lessons for Blockies<br/>kernel, rules, canonical forms, capabilities"]
+  </script></div>
+
+  <h2 id="claims">Three claims, not one</h2>
+  <p>It helps to pull the sociological claim apart from the technical ones.</p>
+
+  <table>
+    <thead><tr><th>Claim</th><th>Status</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>1. Large AI proofs need machine checking.</strong></td>
+        <td>Strong</td>
+        <td>Human review does not scale to proofs with thousands of cases, and a plausible-looking
+        proof can be wrong in one step. A checker gives a yes or no.</td>
+      </tr>
+      <tr>
+        <td><strong>2. Modern proof assistants are mostly type-theoretic.</strong></td>
+        <td>Mostly true</td>
+        <td>Lean, Coq/Rocq, Agda and Idris use dependent type theory. Isabelle/HOL and HOL Light
+        use simple type theory. Metamath and Mizar are set-theoretic. Most proof assistants are
+        type-theoretic in some form, but not all are dependent.</td>
+      </tr>
+      <tr>
+        <td><strong>3. Type theory is therefore the reason AI proofs work.</strong></td>
+        <td>Partly true</td>
+        <td>Type theory is the load-bearing wall in Lean. The credit is shared with logic,
+        programming-language research, engineering, libraries, and the people who built the
+        systems.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>The interesting question is not who deserves credit. It is: <strong>what does the type layer
+  actually buy, and which parts should Blockies copy?</strong> That is the rest of this section.</p>
+
+  <h2 id="short-answer">The short answer</h2>
+
+  <div class="callout good">
+    <span class="label">The one-paragraph version</span>
+    <p>Yes, Lean's kernel rewrites terms. That is how it computes and how it decides that two types
+    are the same. But the type system decides which terms are legal proofs in the first place. "A
+    proposition is a type" does not let you prove more mathematics than another foundation; it
+    changes what a proof <em>is</em>: a term whose type is the statement. Checking the proof becomes
+    type checking, which can be done by a small, independent program. That is what makes large
+    proofs composable, auditable, and useful to AI. Dependent types extend the same trick to
+    programs: the property can be part of the program's type, checked by the same kernel.</p>
+  </div>
+
+  <p>Five sentences, if you want them separately:</p>
+  <ol>
+    <li><strong>Lean is a type theory, not a program that uses one.</strong> Its proofs are terms;
+    its checking is typing; its computation is rewriting.</li>
+    <li><strong>Rewriting is the engine, not the specification.</strong> A rewrite engine without
+    types is a calculator without a statement of what it is calculating.</li>
+    <li><strong>"Proposition as type" changes the objects, not the theorems.</strong> A proof
+    becomes a machine-checkable term, so proofs can be stored, composed, searched, and checked
+    independently.</li>
+    <li><strong>The strongest practical argument is dependent types.</strong> The same language can
+    type a program and state a property of it, which is not how HOL or ZFC work.</li>
+    <li><strong>For Blockies, copy the architecture of trust, not the proof burden.</strong> Small
+    kernel, explicit typing rules, canonical forms, capabilities, and a read-only presentation
+    layer.</li>
+  </ol>
+
+  <div class="callout">
+    <span class="label">One distinction worth keeping</span>
+    <p><strong>Type theory</strong> is the study of types and typing rules. <strong>Type safety</strong>
+    is a property a particular type system can have: well-typed programs do not get stuck. The thread
+    is about the first; "type-safe" in a programming-language discussion is about the second.
+    <a href="formal-systems.html#type-safety">The full distinction</a>.</p>
+  </div>
+
+  <h2 id="blockies">Why this is useful for Blockies</h2>
+  <p>Blockies is not a proof assistant and should not become one. It is a typed document system that
+  agents operate: a World is data, a validator admits or rejects transactions, and a runtime
+  commits generations. That is already the same shape as a proof assistant, minus the proofs.</p>
+
+  <div class="card">
+    <h3>Five mappings worth keeping</h3>
+    <table>
+      <thead><tr><th>Type theory</th><th>Blockies</th></tr></thead>
+      <tbody>
+        <tr><td>A typing judgement</td><td>A validator check over the World, a Blueprint, or a transaction</td></tr>
+        <tr><td>A typing rule</td><td>A numbered requirement (<code>C-n</code>, <code>P-n</code>, <code>S-n</code>)</td></tr>
+        <tr><td>A kernel</td><td>A1: the deterministic validator and transaction engine</td></tr>
+        <tr><td>A normal form</td><td>The canonical encoding used for digests; a derived projection</td></tr>
+        <tr><td>A capability</td><td>A grant with a verb, a scope, and an epoch</td></tr>
+      </tbody>
+    </table>
+    <p class="small">The full argument is on <a href="blockies.html">Lessons for Blockies</a>.</p>
+  </div>
+
+  <p>The most useful thing the thread does is make a distinction that Blockies needs anyway:
+  <strong>what a system can express</strong> versus <strong>what it lets you know before you run
+  it</strong>. A schema tells you the shape of a document. A typing rule tells you that the document
+  makes sense. A test tells you that one scenario behaves. A proof tells you that every execution
+  behaves. These are different tools with different costs, and confusing them is how architectures
+  become simultaneously brittle and over-engineered.</p>
+
+  <h2 id="cast">The cast, briefly</h2>
+  <table>
+    <thead><tr><th>Name</th><th>What it is</th><th>Why it appears</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Lean 4</strong></td><td>A dependently typed programming language and proof assistant</td><td>The system in the thread; its kernel is the trusted checker.</td></tr>
+      <tr><td><strong>Coq / Rocq</strong></td><td>Another proof assistant based on the Calculus of Inductive Constructions</td><td>The other major type-theoretic system; good for comparison.</td></tr>
+      <tr><td><strong>Isabelle/HOL</strong></td><td>A proof assistant based on higher-order logic with simple types</td><td>Proof that dependent types are not the only way to check proofs.</td></tr>
+      <tr><td><strong>CIC</strong></td><td>The Calculus of Inductive Constructions, a family of dependent type theories</td><td>The logic Lean and Coq/Rocq are built on, roughly.</td></tr>
+      <tr><td><strong>Kernel</strong></td><td>The small program that checks proof terms</td><td>The trust boundary; everything else can be untrusted.</td></tr>
+      <tr><td><strong>Tactic</strong></td><td>A program that builds a proof term</td><td>The convenient front end; not trusted by the kernel.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="remember">If you remember five things</h2>
+  <div class="check">
+    <details>
+      <summary>Why is "it's just string rewriting" both true and not an objection?</summary>
+      <p>It is true that the kernel reduces terms. It is not an objection because the type system
+      says which terms are well-formed proofs and what they prove. The rewriting is the computation
+      engine; the types are the specification. Remove the types and you no longer have a proof
+      checker, just a rewriter.</p>
+    </details>
+    <details>
+      <summary>What does "a proposition is a type" change about proofs?</summary>
+      <p>It makes a proof a term whose type is the statement. Checking the proof is type checking.
+      That gives you a small checker, composable proof objects, and a uniform language for
+      mathematics and programs. It does not prove more theorems by itself.</p>
+    </details>
+    <details>
+      <summary>Why do dependent types matter for programs?</summary>
+      <p>They let the type mention the value: a vector of length <code>n</code>, a number less than
+      <code>n</code>, a packet in state <code>s</code>. The property becomes part of the program's
+      type, so the same checker that types the program checks the property.</p>
+    </details>
+    <details>
+      <summary>Which part of Blockies is the kernel?</summary>
+      <p>A1: the deterministic validator, canonicaliser and transaction engine. A0 is the signature
+      and the typing rules; A2–A6 are the convenience layer. The smaller A1 is, the easier it is to
+      trust.</p>
+    </details>
+    <details>
+      <summary>What should Blockies not copy?</summary>
+      <p>The proof burden. Agents should submit data and commands, not proof scripts. A full
+      dependent type system in the protocol would make validation and authoring harder without
+      buying properties the product needs.</p>
+    </details>
+  </div>
+
+  <h2 id="sources">Where to learn more</h2>
+  <p>These are the standard sources worth reading after this section. They go deeper than a field
+  guide can, and they are the books and courses the proof-assistant communities point people
+  to.</p>
+
+  <table>
+    <thead><tr><th>Source</th><th>What it teaches</th><th>Level</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><a href="https://lean-lang.org/theorem_proving_in_lean4/">Theorem Proving in Lean 4</a></td>
+        <td>The practical use of Lean: types, tactics, induction, structures, mathematics.</td>
+        <td>Beginner to intermediate</td>
+      </tr>
+      <tr>
+        <td><a href="https://lean-lang.org/functional_programming_in_lean/">Functional Programming in Lean</a></td>
+        <td>Lean as a programming language: data, monads, IO, testing.</td>
+        <td>Beginner</td>
+      </tr>
+      <tr>
+        <td><a href="https://softwarefoundations.cis.upenn.edu/">Software Foundations</a></td>
+        <td>Logic, programming languages, and verification in Coq/Rocq.</td>
+        <td>Intermediate</td>
+      </tr>
+      <tr>
+        <td><a href="https://plfa.github.io/">Programming Language Foundations in Agda</a></td>
+        <td>Dependent types and programming language theory, from scratch.</td>
+        <td>Intermediate</td>
+      </tr>
+      <tr>
+        <td><a href="https://homepages.inf.ed.ac.uk/wadler/papers/propositions-as-types/propositions-as-types.pdf">Wadler, "Propositions as Types"</a></td>
+        <td>The history and meaning of the Curry–Howard correspondence.</td>
+        <td>Intermediate</td>
+      </tr>
+      <tr>
+        <td><a href="https://www.cis.upenn.edu/~bcpierce/tapl/">Pierce, <em>Types and Programming Languages</em></a></td>
+        <td>The standard textbook on type systems and programming languages.</td>
+        <td>Intermediate to advanced</td>
+      </tr>
+      <tr>
+        <td><a href="https://homotopytypetheory.org/book/">Homotopy Type Theory</a></td>
+        <td>Dependent type theory at the research level, including equality and universes.</td>
+        <td>Advanced</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2 id="reading">Reading order</h2>
+  <div class="card">
+    <h3>If you have twenty minutes</h3>
+    <p><a href="formal-systems.html">Formal systems</a> → <a href="propositions.html">Propositions as types</a>
+    → <a href="blockies.html">Lessons for Blockies</a></p>
+  </div>
+  <div class="card">
+    <h3>If you want the whole argument</h3>
+    <p><a href="formal-systems.html">Formal systems</a> → <a href="propositions.html">Propositions as types</a>
+    → <a href="dependent-types.html">Dependent types</a> → <a href="proof-assistants.html">Proof assistants</a>
+    → <a href="constraints.html">Constraints buy knowledge</a> → <a href="blockies.html">Lessons for Blockies</a>
+    → <a href="glossary.html">Glossary</a></p>
+  </div>
+  <div class="card">
+    <h3>If you are designing the architecture</h3>
+    <p><a href="constraints.html">Constraints buy knowledge</a> → <a href="blockies.html">Lessons for Blockies</a>
+    → the relevant pages in <a href="../concepts/runtime.html">Concepts</a> and the
+    <a href="../decisions.html">decision log</a>.</p>
+  </div>
+
+  <div class="next">
+    <a href="formal-systems.html">Next: formal systems →</a>
+    <a href="glossary.html">Foundations glossary</a>
+  </div>
+</main>
+<script src="../assets/vendor/pele.global.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

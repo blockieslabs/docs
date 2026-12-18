@@ -32,7 +32,7 @@
     <thead><tr><th>Table</th><th>Holds</th><th>Keyed by</th></tr></thead>
     <tbody>
       <tr><td><code>frame</code></td><td>the root coordinate scope</td><td>—</td></tr>
-      <tr><td><code>definitions</code></td><td>pinned references and embedded Blueprints</td><td>—</td></tr>
+      <tr><td><code>definitions</code></td><td>published references and embedded Blueprints, Process definitions, and Composite definitions</td><td>—</td></tr>
       <tr><td><code>blockies</code></td><td>the inhabitants</td><td>entity id</td></tr>
       <tr><td><code>composites</code></td><td>assemblies and their interfaces</td><td>entity id</td></tr>
       <tr><td><code>placements</code></td><td>where things are (or are absent)</td><td>entity id</td></tr>
@@ -61,7 +61,7 @@
   "frame": { "id": "frame", "space": "2d" },
 
   "definitions": {
-    "published": { "blueprints": [], "processes": [] },
+    "published": { "blueprints": [], "processes": [], "composites": [] },
     "embedded": {
       "blueprints": [
         {
@@ -69,7 +69,7 @@
           "version": "1.0.0",
           "digest": "sha256:...",
           "appearance": {
-            "geometry": "gauge-frame-2d",
+            "geometry": { "kind": "rect", "width": 3, "height": 1 },
             "renderer": { "id": "renderer.gauge", "version": "1", "digest": "sha256:..." }
           },
           "state": {
@@ -101,7 +101,7 @@
           "version": "1.0.0",
           "digest": "sha256:...",
           "appearance": {
-            "geometry": "gauge-segment-2d",
+            "geometry": { "kind": "rect", "width": 1, "height": 1 },
             "renderer": { "id": "renderer.segment", "version": "1", "digest": "sha256:..." }
           },
           "state": {
@@ -125,7 +125,8 @@
           ]
         }
       ],
-      "processes": []
+      "processes": [],
+      "composites": []
     }
   },
 
@@ -148,6 +149,7 @@
     "gaugeWidget": {
       "id": "gaugeWidget",
       "origin": { "kind": "grouping" },
+      "designationEpoch": 0,
       "members": [
         { "entity": { "blockie": "gaugeBrain" }, "role": "brain", "provenance": "grouping" },
         { "entity": { "blockie": "gaugeSegment0" }, "role": "part", "provenance": "grouping" }
@@ -155,10 +157,10 @@
       "aliases": [
         { "id": "count", "direction": "in", "kind": "value",
           "type": { "kind": "primitive", "name": "number" },
-          "ref": { "member": { "blockie": "gaugeBrain" }, "port": "count" } },
+          "refs": [{ "blockie": "gaugeBrain", "port": "count" }] },
         { "id": "display", "direction": "out", "kind": "value",
           "type": { "kind": "primitive", "name": "string" },
-          "ref": { "member": { "blockie": "gaugeBrain" }, "port": "display" } }
+          "refs": [{ "blockie": "gaugeBrain", "port": "display" }] }
       ],
       "folds": []
     }
@@ -166,17 +168,14 @@
 
   "placements": {
     "gaugeWidget": {
-      "scope": { "frame": "frame" },
       "transform": { "translate": [100, 50], "scale": 1 },
       "layer": 0
     },
     "gaugeBrain": {
-      "scope": { "composite": "gaugeWidget" },
       "transform": { "translate": [0, 0], "scale": 1 },
       "layer": 0
     },
     "gaugeSegment0": {
-      "scope": { "composite": "gaugeWidget" },
       "transform": { "translate": [0, 1], "scale": 1 },
       "layer": 1
     }
@@ -215,7 +214,7 @@
     <tbody>
       <tr><td>an operational mode field</td><td>derived from the run registry</td></tr>
       <tr><td>a "represented" flag</td><td>placement absence</td></tr>
-      <tr><td>a definition <code>kind</code></td><td>Composites are entities, not definitions</td></tr>
+      <tr><td>a single generic definition <code>kind</code></td><td>definitions are split into explicit Blueprint, Process definition, and Composite definition tables</td></tr>
       <tr><td><code>accepts_children</code></td><td>follows from the entity kind</td></tr>
       <tr><td>exposures and input bindings</td><td>one alias table</td></tr>
       <tr><td>an interface mode</td><td>implied by whether a manager exists</td></tr>
@@ -225,6 +224,7 @@
       <tr><td>event queues, dirty flags</td><td>transient</td></tr>
       <tr><td>an effect outbox</td><td>runtime state</td></tr>
       <tr><td>a parent field on a Blockie</td><td>membership lives on the Composite</td></tr>
+      <tr><td>a scope field on a placement</td><td>derived from the entity's Composite membership, or the Frame</td></tr>
     </tbody>
   </table>
 

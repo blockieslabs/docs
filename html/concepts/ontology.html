@@ -12,8 +12,9 @@
 <main>
   <p class="crumb"><a href="../index.html">Blockies</a> / Concepts</p>
   <h1 id="entities">Entities and identity</h1>
-  <p class="lede">A World contains four kinds of thing. Everything else is a relationship between
-  them, a property of them, or a value derived from them.</p>
+  <p class="lede">A World contains three kinds of runtime entity and three kinds of definition.
+  Everything else is a relationship between them, a property of them, or a value derived from
+  them.</p>
 
   <div class="callout">
     <span class="label">Running example</span>
@@ -22,10 +23,12 @@
     <em>is</em> before the later pages explain how they behave.</p>
   </div>
 
-  <h2 id="cast">The four kinds of thing</h2>
-  <p>An <a class="term" href="../glossary.html#entity">entity</a> is something that exists in its
-  own right: it has an identity, it can be referred to, and it survives changes around it. There
-  are exactly four, and no more.</p>
+  <h2 id="cast">Three runtime kinds and three definition kinds</h2>
+  <p>A runtime <a class="term" href="../glossary.html#entity">entity</a> is something that exists in
+  its own right: it has an identity, it can be referred to, and it survives changes around it.
+  There are exactly three runtime kinds — Blockie, Composite, and Run — and no more. Definitions
+  are three further immutable kinds — Blueprint, Process definition, and Composite definition —
+  with identity and digests but no runtime state or lifecycle (C-1).</p>
 
   <div class="mermaid"><script type="text/plain">
 flowchart TB
@@ -35,9 +38,11 @@ flowchart TB
     R["Run: orchestrator<br/>state · inbox · status"]
   end
   D1["Blueprint: manager@1<br/>immutable plan"]
-  D2["Process definition: orchestrator@1<br/>immutable plan"]
+  D2["Process definition: orchestrator@1<br/>immutable execution plan"]
+  D3["Composite definition: gauge-template@1<br/>immutable arrangement template"]
   B -. "pins" .-> D1
   R -. "pins" .-> D2
+  C -. "template origin pins" .-> D3
   C -- "contains" --> B
   B -- "hosts" --> R
   </script></div>
@@ -48,7 +53,9 @@ flowchart TB
       <tr><td><strong>Blockie</strong></td><td>be one cell of the World</td><td>identity, one Blueprint, config, Blockie state</td><td>button, counter1, gaugeBrain, gaugeSegment0</td></tr>
       <tr><td><strong>Composite</strong></td><td>be a multi-cell widget</td><td>one Brain, Parts, Members, aliases, folds, optional manager, optional presentation</td><td>gaugeWidget, dashboard</td></tr>
       <tr><td><strong>Run</strong></td><td>be a long-lived, pausable activity</td><td>its own state, inbox, status, optional dispatch grant</td><td>orchestrator</td></tr>
-      <tr><td><strong>Definitions</strong></td><td>be immutable plans</td><td>nothing at run time; they are pinned references</td><td><code>counter@1</code>, <code>gauge@1</code>, <code>orchestrator@1</code></td></tr>
+      <tr><td><strong>Blueprint</strong></td><td>be the immutable plan for a Blockie</td><td>nothing at run time; pinned by reference or embedded</td><td><code>counter@1</code>, <code>gauge@1</code></td></tr>
+      <tr><td><strong>Process definition</strong></td><td>be the immutable execution plan for a Run</td><td>nothing at run time; pinned by reference or embedded</td><td><code>orchestrator@1</code></td></tr>
+      <tr><td><strong>Composite definition</strong></td><td>be the immutable template for a template-origin Composite</td><td>nothing at run time; local nodes, aliases, folds, presentation</td><td><code>gauge-template@1</code></td></tr>
     </tbody>
   </table>
 
@@ -71,7 +78,7 @@ flowchart LR
       <tr><td><strong>Blockie</strong></td><td>a noun</td><td>It is a thing you can point at and name.</td></tr>
       <tr><td><strong>Composite</strong></td><td>a body with a brain</td><td>It is one thing, made of cells, with a controller.</td></tr>
       <tr><td><strong>Run</strong></td><td>a verb, with a timesheet</td><td>It is an activity that can start, wait, and stop.</td></tr>
-      <tr><td><strong>Definition</strong></td><td>a recipe</td><td>It says how to make instances, but it is not one.</td></tr>
+      <tr><td><strong>Definition</strong> (three kinds)</td><td>a recipe</td><td>It says how to make instances, but it is not one.</td></tr>
     </tbody>
   </table>
 
@@ -86,6 +93,7 @@ flowchart LR
       <tr><td><strong>Run</strong></td><td>yes</td><td>yes, Run state</td><td>yes</td><td>state and status change</td></tr>
       <tr><td><strong>Blueprint</strong></td><td>yes, by id and digest</td><td>no</td><td>published or embedded</td><td>never; a new version is a new definition</td></tr>
       <tr><td><strong>Process definition</strong></td><td>yes, by id and digest</td><td>no</td><td>published or embedded</td><td>never; a new version is a new definition</td></tr>
+      <tr><td><strong>Composite definition</strong></td><td>yes, by id and digest</td><td>no</td><td>published or embedded</td><td>never; a new version is a new definition</td></tr>
       <tr><td><strong>Occupancy, status</strong></td><td>no</td><td>no</td><td>no</td><td>computed from records</td></tr>
     </tbody>
   </table>
@@ -199,8 +207,8 @@ flowchart LR
     <h2>Check yourself</h2>
     <details>
       <summary>Is the dashboard an entity?</summary>
-      <p>Yes, a Composite is one of the four entity kinds. It has identity and membership, but it is
-      not a Blockie: no Blueprint, no state, no ports of its own.</p>
+      <p>Yes, a Composite is one of the three runtime entity kinds. It has identity and membership,
+      but it is not a Blockie: no Blueprint, no state, no ports of its own.</p>
     </details>
     <details>
       <summary>Does <code>counter@1</code> have state?</summary>
@@ -209,8 +217,8 @@ flowchart LR
     </details>
     <details>
       <summary>What happens to the ID when a Blockie moves into a Composite?</summary>
-      <p>Nothing. The membership edge and placement scope change; the ID, Blueprint, config, state,
-      and ports do not.</p>
+      <p>Nothing. The membership edge changes, so its derived placement scope follows the new
+      Composite; the ID, Blueprint, config, state, and ports do not.</p>
     </details>
     <details>
       <summary>Why is occupancy not a field on the Blockie?</summary>
@@ -219,9 +227,10 @@ flowchart LR
     </details>
     <details>
       <summary>Is a process definition an entity?</summary>
-      <p>It is one of the two definitions, and C-1 lists definitions among the four kinds. It has an
-      identity and a digest, but no runtime state and no lifecycle. It is a pinned plan, not an
-      inhabitant.</p>
+      <p>No, it is not a runtime entity. It is one of the three definition kinds; C-1 lists three
+      runtime kinds (Blockie, Composite, Run) and three definition kinds (Blueprint, Process
+      definition, Composite definition). It has an identity and a digest, but no runtime state and
+      no lifecycle. It is a pinned plan, not an inhabitant.</p>
     </details>
   </section>
 

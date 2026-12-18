@@ -49,8 +49,10 @@ operator action.
 | Recovery | An `executing` marker at load means the step was interrupted: the run returns to `queued` from its checkpoint, or fails, per policy |
 | Projection | None directly; surfaced as run status plus step trace |
 
-A step never spans a commit. A step that exhausts its budget returns `yielded` and the run
-resumes in a later transaction. This is the mechanism that makes "a whole program" safe.
+A step never spans a commit. A step that exhausts its deterministic fuel budget returns
+`yielded` with no state, output, or dispatch applied; the run returns to `queued` and resumes in
+a later transaction (P-22, P-25). Exceeding deterministic memory or consecutive-yield limits is a
+run-local failure. Wall-clock guards are host safety only and never change the committed outcome.
 
 ### F-03 — Inbox Delivery
 
@@ -110,8 +112,8 @@ No `proposed` state: document transactions are atomic, so a half-added member ca
 | States | `unmanaged`, `designating`, `managed`, `handoff_pending` |
 | Events | `designate`, `run_terminal`, `handoff_requested`, `handoff_committed`, `manager_removed` |
 | Authority | World document transaction; `run_terminal` is an *input* to that transaction, not an independent writer |
-| Durability | Durable: manager reference plus a designation epoch |
-| Recovery | A dangling designation at load (manager run terminal, or manager no longer a member) is repaired to `unmanaged` with a diagnostic. Repair, not reject |
+| Durability | Durable: manager reference plus the Composite's monotonic `designationEpoch` (starts at 0); the Run's grant carries the matching epoch; no grant without a designation naming that Run |
+| Recovery | A dangling designation at load (manager run terminal, or manager no longer a member) is repaired to `unmanaged` with a diagnostic and the epoch incremented. Repair, not reject |
 | Projection | Manager, availability, epoch |
 
 The `run_terminal` case must commit run status, host occupancy, and designation in one
@@ -205,11 +207,8 @@ process definition. In v1 the grant has exactly one verb, `composite.dispatch` (
 
 ### F-15 — Attention (withdrawn)
 
-Withdrawn by D-009. Attention is a projection, not an entity. See the derived projections table.
-
-Open detail (integrity finding I-001): D-009 derives attention from session scopes, which does
-not cover an in-world supervisor Blockie — it observes through its process's input bindings,
-not through a session. The projection must union both sources before this is closed.
+Withdrawn by D-009. Attention is a projection, not an entity, and is the union of session scopes
+and process input bindings (D-031, closing I-001). See the derived projections table.
 
 ### F-16 — Connection / Route
 
@@ -217,8 +216,8 @@ not through a session. The projection must union both sources before this is clo
 |---|---|
 | Level | A1 |
 | States | `declared`, `materialized`, `active`, `removed` |
-| Authority | Document transaction; runtime activates |
-| Durability | Durable with provenance |
+| Authority | Document transaction; runtime materialises and activates |
+| Durability | Only `declared` / `removed` are durable (presence or absence in `connections`, with no provenance field); `materialized` and `active` are runtime-only |
 | Projection | Active routes per endpoint |
 
 ### F-17 — Placement Operation
@@ -255,7 +254,7 @@ World.
 | | |
 |---|---|
 | Level | A1 |
-| States | `ready`, `dirty`, `running`, `blocked`, `error`, `suspended` |
+| States | `ready`, `dirty`, `running`, `stalled`, `error`, `suspended` |
 | Authority | Value-stabilisation pass |
 | Durability | Not persisted; recomputed on load |
 | Projection | Per-port status, consumed by renderers and by agents debugging a World |
@@ -310,7 +309,7 @@ This is what terminal-status dialects mean by `done`. It is not run status: a ru
 | Occupancy (`vacant` / `occupied`) | F-01 active run for host | Two writers would disagree |
 | Composite footprint | Member placements | Geometry must not become semantic state |
 | Manager availability | F-01 status of the designated manager | Availability is a query, designation is the state |
-| Interface completeness | F-08 mode plus route table | It is a validation result |
+| Interface completeness | Alias and fold revalidation result | It is a validation result |
 | Run count per Composite | F-01 hosts in the membership tree | Needed for level-of-detail rendering, not for semantics |
 | Attention | Session scopes ∪ process input bindings | D-009: derived, grants nothing, implies nothing |
 

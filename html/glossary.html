@@ -22,11 +22,16 @@
       is absent from the placement table. <span class="see">→ <a href="concepts/schema.html">The document</a></span></dd>
 
     <dt id="alias">alias</dt>
-    <dd>A public name on a Composite that points at a member's port or at a fold. It has no state,
-      which is why a Composite needs no ports of its own. <span class="see">→ <a href="concepts/composites.html">Composites</a></span></dd>
+    <dd>A public endpoint on a Composite, with a direction, kind, asserted type, and one or more
+      bindings (<code>refs</code>). A value output has exactly one binding; public inputs and event
+      outputs may bind several. Bindings name a direct Brain or Member port, a nested Member
+      Composite's public alias, or a fold — never a Part. It has no state, which is why a Composite
+      needs no ports of its own.
+      <span class="see">→ <a href="concepts/composites.html">Composites</a></span></dd>
 
     <dt id="appearance">appearance</dt>
-    <dd>A Blueprint's visual identity: a shape descriptor plus the renderer package that draws it.
+    <dd>A Blueprint's visual contract: a renderer-independent geometry descriptor
+      (<code>{kind:"rect", width, height}</code>) plus the renderer package that draws it.
       <span class="see">→ <a href="concepts/types.html">Blueprints</a></span></dd>
 
     <dt id="archetype">archetype</dt>
@@ -47,8 +52,10 @@
       World. <span class="see">→ <a href="concepts/relationships.html">Relationships</a></span></dd>
 
     <dt id="blocked">blocked</dt>
-    <dd>The state of a computation that cannot run because a required input is unavailable. Never
-      silently replaced by a default or a stale value. <span class="see">→ <a href="concepts/runtime.html">Runtime</a></span></dd>
+    <dd>A Run display status: <code>waiting</code> on a human reason. Distinct from
+      <a href="#stalled">stalled</a>, the computation status for an output that cannot run because
+      an input is unavailable. Neither is silently replaced by a default or stale value.
+      <span class="see">→ <a href="concepts/runtime.html">Runtime</a></span></dd>
 
     <dt id="causation">causation</dt>
     <dd>The id of the event that directly caused a new event. Lets you reconstruct why something
@@ -81,6 +88,12 @@
       Members (Blockies or nested Composites). It has no Blueprint, state, or ports of its own; the
       Brain provides the behavior. <span class="see">→ <a href="concepts/composites.html">Composites</a></span></dd>
 
+    <dt id="composite-definition">Composite definition</dt>
+    <dd>An immutable, digest-pinned template for a template-origin Composite: local nodes with roles
+      and Blueprint or nested-Composite references, plus aliases, folds, and optional presentation.
+      Stored in the World's embedded or published definition tables like Blueprints and Process
+      definitions. <span class="see">→ <a href="concepts/composites.html">Composites</a></span></dd>
+
     <dt id="compute">compute</dt>
     <dd>A pure function that turns state, configuration, and inputs into output values. Cannot change
       state or emit events. <span class="see">→ <a href="concepts/types.html">Blueprints</a></span></dd>
@@ -94,12 +107,21 @@
       <span class="see">→ <a href="concepts/space.html">Space</a></span></dd>
 
     <dt id="definition">definition</dt>
-    <dd>An immutable definition. Two kinds: a Blueprint (for Blockies) and a process definition
-      (for Runs). <span class="see">→ <a href="concepts/ontology.html">Entities</a></span></dd>
+    <dd>An immutable plan with identity and a digest but no runtime state. Three kinds: a Blueprint
+      (for Blockies), a Process definition (for Runs), and a Composite definition (a template for
+      template-origin Composites).
+      <span class="see">→ <a href="concepts/ontology.html">Entities</a></span></dd>
 
     <dt id="derived">derived value</dt>
     <dd>A value computed from stored records and never stored itself, such as occupancy, footprint,
-      or display status. <span class="see">→ <a href="concepts/ontology.html">Entities</a></span></dd>
+      or display status. The designation epoch and manager grant are stored authority records, not
+      derived projections. <span class="see">→ <a href="concepts/ontology.html">Entities</a></span></dd>
+
+    <dt id="designation-epoch">designation epoch</dt>
+    <dd>A monotonic counter on a Composite, starting at 0 and incrementing on every designation
+      change (designate, handoff, clear, dissolve, load repair). The manager's grant records the
+      epoch at which it was issued, and a dispatch with a different epoch is rejected.
+      <span class="see">→ <a href="concepts/composites.html">Composites</a></span></dd>
 
     <dt id="digest">digest</dt>
     <dd>A content hash that pins an exact version of a definition, so behaviour cannot change
@@ -114,8 +136,9 @@
       scope and the interface is discarded. <span class="see">→ <a href="concepts/composites.html">Composites</a></span></dd>
 
     <dt id="effect">effect</dt>
-    <dd>An authorised operation outside the deterministic World, such as a network call. Requested by
-      a reducer, executed only after commit, and answered by a later event.
+    <dd>An authorised operation outside the deterministic World, such as a network call. Declared in
+      a Process definition, requested by a step, executed by the host only after commit, and
+      answered by a typed completion event in a later transaction (BFX draft).
       <span class="see">→ <a href="concepts/runtime.html">Runtime</a></span></dd>
 
     <dt id="entity">entity</dt>
@@ -123,8 +146,7 @@
       runtime entities. <span class="see">→ <a href="concepts/ontology.html">Entities</a></span></dd>
 
     <dt id="epoch">epoch</dt>
-    <dd>A counter on a manager designation that increments on every change, so a stale grant can be
-      rejected. <span class="see">→ <a href="concepts/composites.html">Composites</a></span></dd>
+    <dd>See <a href="#designation-epoch">designation epoch</a>. <span class="see">→ <a href="concepts/composites.html">Composites</a></span></dd>
 
     <dt id="fan-in">fan-in</dt>
     <dd>Many producers into one input. Forbidden implicitly, because the combining rule would be
@@ -134,8 +156,9 @@
     <dd>One output to many inputs. Always allowed. <span class="see">→ <a href="concepts/types.html">Blueprints</a></span></dd>
 
     <dt id="fold">fold</dt>
-    <dd>A declared aggregation over a set of member value outputs: sum, count, min, max, collect.
-      Uses no process and no shared state. <span class="see">→ <a href="concepts/composites.html">Composites</a></span></dd>
+    <dd>A declared aggregation over a set of direct role-<code>member</code> value outputs: sum,
+      count, min, max, collect. Never selects a Part or the Brain; uses no process and no shared
+      state. <span class="see">→ <a href="concepts/composites.html">Composites</a></span></dd>
 
     <dt id="footprint">footprint</dt>
     <dd>The derived world-space bounds of an assembly. Not stored, and never a membership test.
@@ -144,8 +167,19 @@
     <dt id="frame">Frame</dt>
     <dd>The single root coordinate scope of a World. <span class="see">→ <a href="concepts/space.html">Space</a></span></dd>
 
+    <dt id="geometry">geometry</dt>
+    <dd>A Blueprint's renderer-independent local bounds descriptor:
+      <code>{kind:"rect", width, height}</code> with positive dimensions, centred on the entity's
+      transform origin. Footprint and hit-testing use it; styling belongs to the renderer package.
+      <span class="see">→ <a href="concepts/types.html">Blueprints</a></span></dd>
+
     <dt id="grant">grant</dt>
-    <dd>A verb plus a scope, held by a role or by a Run. <span class="see">→ <a href="concepts/relationships.html">Relationships</a></span></dd>
+    <dd>Two distinct records share the word. A <strong>policy grant</strong> is a verb
+      (<code>deliver</code>, <code>read</code>, <code>mutate</code>, <code>run</code>) plus a scope
+      held by a role. A <strong>dispatch grant</strong> is held by a manager Run and carries
+      <code>composite</code>, <code>epoch</code>, and <code>memberSet</code>; its only verb is
+      <code>composite.dispatch</code>.
+      <span class="see">→ <a href="concepts/relationships.html">Relationships</a></span></dd>
 
     <dt id="grouping">grouping</dt>
     <dd>A Composite assembled ad hoc from existing entities. Mutable membership, preserved
@@ -205,8 +239,9 @@
       <span class="see">→ <a href="concepts/runtime.html">Runtime</a></span></dd>
 
     <dt id="placement">placement</dt>
-    <dd>A position and scale relative to a coordinate scope. Optional, and semantically inert.
-      <span class="see">→ <a href="concepts/space.html">Space</a></span></dd>
+    <dd>A translation and uniform scale relative to a derived coordinate scope (the entity's direct
+      Composite if it has one, otherwise the Frame; scope is not stored). Optional, and semantically
+      inert. <span class="see">→ <a href="concepts/space.html">Space</a></span></dd>
 
     <dt id="policy">policy</dt>
     <dd>The roles and grants a World declares. Governs sessions, not the file holder.
@@ -252,6 +287,12 @@
     <dd>The state owned by a Run. Separate from the host Blockie's Blockie state, so there is only ever
       one writer. <span class="see">→ <a href="concepts/processes.html">Processes</a></span></dd>
 
+    <dt id="stalled">stalled</dt>
+    <dd>Computation status of an output that cannot run because an input is in error or unavailable.
+      Never silently replaced by a default or a stale value. Formerly called blocked in the
+      computation sense; Run display status uses <a href="#blocked">blocked</a> for a human wait.
+      <span class="see">→ <a href="concepts/runtime.html">Runtime</a></span></dd>
+
     <dt id="staging">staging</dt>
     <dd>Working on a private copy of the World during a transaction, invisible to readers until
       commit. <span class="see">→ <a href="concepts/runtime.html">Runtime</a></span></dd>
@@ -261,8 +302,9 @@
       <span class="see">→ <a href="concepts/processes.html">Processes</a></span></dd>
 
     <dt id="template">template</dt>
-    <dd>A pinned definition's internal structure, instantiated into fresh members with immutable
-      topology. <span class="see">→ <a href="concepts/composites.html">Composites</a></span></dd>
+    <dd>A Composite definition's internal structure, instantiated into fresh members with immutable
+      topology; fork converts it into a mutable grouping.
+      <span class="see">→ <a href="concepts/composites.html">Composites</a></span></dd>
 
     <dt id="transaction">transaction</dt>
     <dd>A bounded unit of work that commits completely or changes nothing.

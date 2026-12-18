@@ -145,8 +145,8 @@ flowchart LR
     <tbody>
       <tr><td><strong>presenter</strong></td><td><code>deliver</code> on <code>press</code>; <code>read</code> on <code>total</code></td><td>press the button, read the total</td><td>add or remove members</td></tr>
       <tr><td><strong>audience</strong></td><td><code>read</code> on <code>display</code></td><td>see the gauge display alias, not its parts</td><td>press, read the total, mutate</td></tr>
-      <tr><td><strong>agent</strong></td><td><code>mutate</code> on dashboard; <code>run</code> on orchestrator</td><td>add a counter, attach or cancel the run</td><td>read member state without a <code>read</code> grant</td></tr>
-      <tr><td><strong>manager Run</strong></td><td><code>composite.dispatch</code></td><td>dispatch an event to a member</td><td>read member state, change membership, write the document</td></tr>
+      <tr><td><strong>agent</strong></td><td><code>mutate</code> on dashboard; <code>run</code> on managerBlockie (the Run's host)</td><td>add a counter, attach or cancel the Run hosted by managerBlockie</td><td>read member state without a <code>read</code> grant</td></tr>
+      <tr><td><strong>manager Run</strong></td><td>dispatch grant: <code>composite.dispatch</code>, epoch, memberSet</td><td>dispatch an event to a member</td><td>read member state, change membership, write the document</td></tr>
     </tbody>
   </table>
 
@@ -162,9 +162,10 @@ flowchart LR
   </div>
 
   <h3>The file holder</h3>
-  <p>Whoever opens a World owns it: the owner has implicit <code>mutate</code> and
-  <code>run</code>. Policy governs sessions, not the person holding the file. A file holder can
-  edit the document, including its policy — pretending otherwise would be theatre.</p>
+  <p>Whoever opens a World owns it: the owner has implicit <code>deliver</code>, <code>read</code>,
+  <code>mutate</code>, and <code>run</code> (C-57). Policy governs sessions, not the person holding
+  the file. A file holder can edit the document, including its policy — pretending otherwise
+  would be theatre.</p>
 
   <h2 id="lifecycle">Lifecycle authority is its own thing</h2>
   <p>Being able to stop a Run is not management, and not membership. A parent Run may ask its
@@ -192,8 +193,8 @@ flowchart LR
     </details>
     <details>
       <summary>Who can cancel a worker Run inside a Composite?</summary>
-      <p>Whoever holds <code>run</code> on it, its parent Run, or its host's owner. Not necessarily
-      the Composite's manager.</p>
+      <p>Whoever holds a <code>run</code> grant on its host, its parent Run, or the World's owner
+      under policy. Not necessarily the Composite's manager.</p>
     </details>
     <details>
       <summary>Why does a manager's dispatch not re-check the original voter's permission?</summary>

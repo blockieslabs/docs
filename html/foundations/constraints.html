@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Constraints buy knowledge · Blockies</title>
+<link rel="stylesheet" href="../assets/site.css">
+<script>try{var t=localStorage.getItem("blockies-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-root="..">
+<div id="nav"></div>
+<main>
+  <p class="crumb"><a href="../index.html">Blockies</a> / <a href="index.html">Foundations</a></p>
+  <h1 id="constraints">What constraints buy: the goto, the for-loop, and Jai</h1>
+  <p class="lede">Blow asked what type theory can do that cannot be done otherwise. Aram's answer is
+  that the question mixes two different things: what a system can express, and what it lets you know
+  before you run it. The second is where the value is.</p>
+
+  <h2 id="two-questions">Two questions, not one</h2>
+  <table>
+    <thead><tr><th>Question</th><th>Name</th><th>Example</th><th>Does the choice matter?</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Can it compute or prove the same things?</strong></td>
+        <td>Expressiveness, logical strength, Turing completeness</td>
+        <td>goto versus for; untyped versus typed; ZFC versus type theory</td>
+        <td>Often no, or not in the way people expect. Many systems can simulate each other.</td>
+      </tr>
+      <tr>
+        <td><strong>What can I know before I run it?</strong></td>
+        <td>Static guarantees, compositionality, ergonomics, trust</td>
+        <td>the same examples</td>
+        <td>Yes, enormously. The surface language changes what is checkable and what is easy.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>This is the distinction Aram calls §1 and §2. It is not a trick. It is the difference between
+  "this machine can compute the same function" and "this language lets me state and check a property
+  of the function before I run it". Both are real; they are just different axes.</p>
+
+  <div class="callout">
+    <span class="label">The short version</span>
+    <p>A constraint removes programs. If the constraint is well chosen, the programs it removes are
+    the ones you did not want, and the ones that remain are easier to reason about. That is the
+    trade. It is the same trade as a type system, a schema, a protocol, or a safety belt.</p>
+  </div>
+
+  <h2 id="goto">The goto analogy</h2>
+  <p>Any <code>for</code> loop can be compiled to <code>goto</code>. Any <code>goto</code> program can
+  be simulated with loops and a state machine. They compute the same things. So what does the loop
+  add?</p>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart LR
+  subgraph G["goto"]
+    G1["i = 0"] --> G2{"i less than n"}
+    G2 -->|"yes"| G3["body"] --> G4["i++"] --> G2
+    G2 -->|"no"| G5["exit"]
+  end
+  subgraph F["for"]
+    F1["for i in 0 .. n<br/>init, test, increment"] --> F2["body"] --> F1
+    F1 --> F3["exit"]
+  end
+  </script></div>
+
+  <p>Underneath, the graph is the same: initialise, test, body, increment, exit. The loop is a
+  compressed notation for that graph; the surface language hides the bookkeeping. What changes is
+  what you can say about the program. The loop gives you a local reasoning principle: the body runs
+  once per element, the index is bounded, the exit condition is explicit, and the scope of the index
+  is clear. You can write invariants, use a debugger, and compose the loop with other structured
+  constructs. None of that changes what the machine can compute.</p>
+
+  <p>Aram's sentence is worth keeping: "Using <code>goto</code> clearly computes the same thing as
+  using loops. But just like in programming we are not only interested in computation, in logic we
+  are not only interested in logical strength."</p>
+
+  <h2 id="machine-code">The machine-code analogy</h2>
+  <p>All programming languages compile to machine code, or can be interpreted by something that
+  eventually runs machine code. That does not make them the same language. The interesting
+  properties live at the source level: types, modules, abstraction, error messages, tooling,
+  libraries, and the activity of programming.</p>
+
+  <p>The same is true of proof assistants. All of them have a computational bottom: a kernel that
+  reduces terms, a checker that applies rules. The interesting properties live at the level of the
+  proof language: what you can state, how you check it, how you compose it, how you automate it, and
+  how much you have to trust.</p>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart LR
+  subgraph SRC["source level"]
+    S1["types, modules, abstraction"]
+    S2["proof language, tactics, libraries"]
+  end
+  subgraph LOW["machine level"]
+    L1["machine code"]
+    L2["kernel terms and reductions"]
+  end
+  S1 --> L1
+  S2 --> L2
+  </script></div>
+
+  <h2 id="jai">The Jai analogy</h2>
+  <p>Aram's Jai example makes the same point from a different direction. You can write programs in
+  Jai that behave the same as programs in C or Rust. The user of the program would not notice. But
+  the <em>activity</em> of programming in Jai is different: the metaprogramming, the compile-time
+  execution, the data-oriented features, and the way the language lets you think about the problem.</p>
+
+  <p>"The same program can be written in C" is true and irrelevant. The interesting question is what
+  the language lets the programmer do, check, and compose. The same is true of formal systems. "The
+  same theorem can be proved in ZFC" is true and irrelevant to the question of what the proof
+  assistant lets the mathematician do.</p>
+
+  <div class="callout good">
+    <span class="label">The reframe</span>
+    <p>Don't ask "can this be done another way?" Ask "what does this way make easy, checkable, and
+    trustworthy?" Almost everything can be done another way. The engineering question is what the
+    choice costs and what it buys.</p>
+  </div>
+
+  <h2 id="ladder">The ladder of guarantees</h2>
+  <p>There is a spectrum from "nothing is checked" to "everything is proved". Each rung can express
+  more properties, and each rung costs more.</p>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart BT
+  B["bits and machine code<br/>no static guarantees"] --> D["dynamic types<br/>checks at run time"]
+  D --> S["static types<br/>checks before run time"]
+  S --> R["refinements<br/>bounded, non-empty, positive"]
+  R --> P["dependent types<br/>properties indexed by values"]
+  P --> PA["proof assistant<br/>arbitrary theorems"]
+  </script></div>
+
+  <table>
+    <thead><tr><th>Rung</th><th>Catches</th><th>Example</th><th>Cost</th></tr></thead>
+    <tbody>
+      <tr><td><strong>No types</strong></td><td>Nothing statically</td><td>Assembly, raw bytes</td><td>Low upfront; high debugging</td></tr>
+      <tr><td><strong>Dynamic types</strong></td><td>Shape and method errors at run time</td><td>Python, JavaScript</td><td>Low upfront; failures in production</td></tr>
+      <tr><td><strong>Static types</strong></td><td>Shape, interface, and many whole-program errors</td><td>Rust, Haskell, TypeScript</td><td>Annotations; fighting the checker</td></tr>
+      <tr><td><strong>Refinements</strong></td><td>Bounded, non-empty, positive, sorted (some)</td><td>Liquid Haskell, F*</td><td>Solver brittleness; annotations</td></tr>
+      <tr><td><strong>Dependent types</strong></td><td>Properties indexed by values: lengths, states, units</td><td>Lean, Agda, Idris</td><td>Proof burden; equality management</td></tr>
+      <tr><td><strong>Proof assistant</strong></td><td>Arbitrary theorems about a formal model</td><td>Lean, Coq/Rocq, Isabelle</td><td>High: formalisation, maintenance, expertise</td></tr>
+    </tbody>
+  </table>
+
+  <p>This is not a ladder of goodness. It is a ladder of cost and strength. A prototype in Python is
+  often a better choice than a proof in Lean. A kernel, a compiler, a crypto protocol, or a
+  distributed consensus algorithm may justify the top rungs. The skill is matching the rung to the
+  risk.</p>
+
+  <h2 id="conservation">The conservation law</h2>
+  <p>A guarantee has to be paid for somewhere. If it looks free, either it is weaker than you think,
+  or the cost is hidden.</p>
+
+  <table>
+    <thead><tr><th>Guarantee</th><th>Paid for by</th><th>Hidden cost</th></tr></thead>
+    <tbody>
+      <tr><td>Memory safety in Rust</td><td>Borrow-checker annotations and restrictions</td><td>Learning curve; fighting the borrow checker</td></tr>
+      <tr><td>No null dereferences</td><td>Option types and pattern matching</td><td>Verbose code; wrapping and unwrapping</td></tr>
+      <tr><td>Length-safe vectors</td><td>Dependent types and proof obligations</td><td>Annotations; equality reasoning; compile-time cost</td></tr>
+      <tr><td>Document shape</td><td>JSON Schema</td><td>Schema maintenance; versioning; false confidence about meaning</td></tr>
+      <tr><td>Protocol invariants</td><td>Validator rules and tests</td><td>More code; more error cases; performance</td></tr>
+      <tr><td>Arbitrary theorems</td><td>A proof assistant and a formal model</td><td>Formalisation effort; model mismatch; maintenance</td></tr>
+    </tbody>
+  </table>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart LR
+  G["stronger guarantee"] --> C["more annotation, proof, or restriction"]
+  C --> G
+  G -.->|"if it looks free"| H["hidden runtime check<br/>or false confidence"]
+  </script></div>
+
+  <p>The conservation law is why "just add types" is not a design. Every constraint has to earn its
+  place. A constraint that catches a bug you will never have is pure cost. A constraint that catches
+  the bug that corrupts a World is cheap at almost any price.</p>
+
+  <h2 id="type-theory-buys">What type theory specifically buys</h2>
+  <p>Within the static-guarantee rung, type theory has some distinctive advantages. They are not
+  about proving more theorems; they are about how the checking composes.</p>
+
+  <table>
+    <thead><tr><th>Benefit</th><th>What it means</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Compositional interfaces</strong></td>
+        <td>If <code>f : A → B</code> and <code>g : B → C</code>, then <code>g ∘ f : A → C</code>.
+        You can check each part against its type, locally.</td>
+        <td>A function that consumes a vector of length <code>n</code> can be composed with one
+        that produces a vector of length <code>n</code>, without a runtime check.</td>
+      </tr>
+      <tr>
+        <td><strong>Representation independence</strong></td>
+        <td>A polymorphic function cannot inspect the values it is polymorphic in. It can only use
+        their structure.</td>
+        <td><code>∀ a, List a → List a</code> can reverse, duplicate, or rearrange; it cannot read
+        the elements as numbers.</td>
+      </tr>
+      <tr>
+        <td><strong>Machine-checkable contracts</strong></td>
+        <td>A type is a specification the compiler checks. A proof term is a certificate.</td>
+        <td>A port's value type is a contract between producer and consumer.</td>
+      </tr>
+      <tr>
+        <td><strong>One language for programs and properties</strong></td>
+        <td>Dependent types let the property be part of the program's type.</td>
+        <td><code>sort : (xs : List A) → Σ ys, Sorted ys × Permutation xs ys</code></td>
+      </tr>
+      <tr>
+        <td><strong>A small trust boundary</strong></td>
+        <td>The kernel checks proof terms; the front end can be large and untrusted.</td>
+        <td>Lean's elaborator and tactics are outside the kernel.</td>
+      </tr>
+      <tr>
+        <td><strong>Automation without trust</strong></td>
+        <td>Tactics and AI can search; the kernel checks the result.</td>
+        <td>An LLM proposes a proof; Lean says yes or no.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>The common thread is <strong>local, checkable composition</strong>. A type lets you check one
+  piece without reading the whole program. A proof term lets you check one theorem without trusting
+  the tactic that found it. A canonical form lets you check one value without trusting the
+  serialiser that produced it. These are the properties Blockies needs at its boundaries.</p>
+
+  <h2 id="when-not">When not to constrain</h2>
+  <p>The same logic says when to stop. Constraints are a cost, and some costs are not worth paying.</p>
+
+  <ul>
+    <li><strong>When the specification is unclear.</strong> A type system cannot tell you what to
+    build. Early exploration needs room to change the model.</li>
+    <li><strong>When the domain is adversarial or ambiguous.</strong> Formalising the wrong model
+    can be worse than testing the right one loosely.</li>
+    <li><strong>When the code will churn.</strong> Proofs are expensive to maintain; a prototype
+    that changes every week does not need them.</li>
+    <li><strong>When a cheaper check catches the same bug.</strong> A schema, a validator, or a
+    property test may be enough. Use the lightest tool that catches the error.</li>
+    <li><strong>When the guarantee is about the world, not the model.</strong> No type system can
+    prove that your users will understand the dashboard, or that the data source is honest.</li>
+  </ul>
+
+  <p>For Blockies, the implication is not "add dependent types everywhere". It is "spend the
+  constraint budget where it protects identity, authority, determinism, and the document's
+  invariants". Those are the properties that, if broken, make the whole system untrustworthy.</p>
+
+  <h2 id="takeaways">Takeaways</h2>
+  <ul>
+    <li>"Can it be done otherwise?" is the wrong question. Almost everything can. Ask what the
+    constraint makes checkable, composable, and cheap to trust.</li>
+    <li>A for-loop and goto compute the same things; the loop buys local reasoning. A type system
+    and untyped code compute the same things; the type system buys static knowledge.</li>
+    <li>Every guarantee is paid for. The art is choosing constraints that catch the failures you
+    actually care about.</li>
+    <li>Type theory's distinctive contribution is local, checkable composition: types, proof terms,
+    canonical forms, and a small kernel.</li>
+    <li>Don't constrain everything. Constrain the boundaries where a failure would be catastrophic
+    or unrecoverable.</li>
+  </ul>
+
+  <div class="check">
+    <details>
+      <summary>Why is "you can do that in C" not an answer?</summary>
+      <p>Because it ignores the activity of programming. The same behaviour can be produced in many
+      languages; the language determines what the programmer can express, check, and compose. The
+      output is not the only product.</p>
+    </details>
+    <details>
+      <summary>What is the conservation law of guarantees?</summary>
+      <p>Every guarantee has a cost: annotations, proof obligations, restrictions, compile time, or
+      hidden runtime checks. If it looks free, the cost is somewhere else, or the guarantee is
+      weaker than it appears.</p>
+    </details>
+    <details>
+      <summary>Which rung should a prototype use?</summary>
+      <p>The lowest rung that catches the failures that would invalidate the experiment. Usually
+      dynamic types and tests. Move up when the cost of a failure exceeds the cost of the
+      constraint.</p>
+    </details>
+    <details>
+      <summary>Where should Blockies spend its constraint budget?</summary>
+      <p>On identity, authority, determinism, document invariants, and canonical encoding. Those are
+      the properties that make the platform trustworthy. Presentation and domain modelling can use
+      lighter checks.</p>
+    </details>
+  </div>
+
+  <div class="next">
+    <a href="proof-assistants.html">← Proof assistants</a>
+    <a href="blockies.html">Next: lessons for Blockies →</a>
+  </div>
+</main>
+<script src="../assets/vendor/pele.global.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

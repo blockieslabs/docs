@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dependent types · Blockies</title>
+<link rel="stylesheet" href="../assets/site.css">
+<script>try{var t=localStorage.getItem("blockies-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-root="..">
+<div id="nav"></div>
+<main>
+  <p class="crumb"><a href="../index.html">Blockies</a> / <a href="index.html">Foundations</a></p>
+  <h1 id="dependent-types">Dependent types: when the type mentions the value</h1>
+  <p class="lede">Aram's strongest point is the last one. With dependent types, the same language can
+  type a program and state a property of that program. This page explains what that means, why it is
+  stronger than a test, and what it costs.</p>
+
+  <h2 id="list-vec">The step from a list to a vector</h2>
+  <p>A list has a length. In an ordinary type, the length is not part of the type:</p>
+
+  <pre><code>List A        -- a list of A; the length is unknown to the type checker
+Vec A n       -- a list of A of length n; the length is in the type</code></pre>
+
+  <p><code>Vec</code> is a <em>type family</em>: it takes a type and a number and produces a type.
+  Its constructors make the length explicit:</p>
+
+  <pre><code>nil  : Vec A 0
+cons : A → Vec A n → Vec A (n + 1)</code></pre>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart LR
+  subgraph L["List A"]
+    L1["[1, 2, 3]"]
+    L2["length: 3<br/>not in the type"]
+  end
+  subgraph V["Vec A 3"]
+    V1["[1, 2, 3]"]
+    V2["length: 3<br/>in the type"]
+  end
+  </script></div>
+
+  <p>This looks like a small change. It is not. If the type checker knows the length, it can reject
+  programs that would go out of bounds, and it can accept programs that are total because the
+  length makes them safe. The property moves from a comment or a runtime check into the type.</p>
+
+  <h2 id="pi-sigma">Π and Σ: the two dependent shapes</h2>
+  <p>Ordinary functions and pairs have dependent versions. They are the two workhorses of dependent
+  type theory.</p>
+
+  <table>
+    <thead><tr><th>Shape</th><th>Reading</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><code>Π x : A, B x</code></td>
+        <td>"For every <code>x</code> of type <code>A</code>, a <code>B x</code>." A function whose
+        return type depends on the argument.</td>
+        <td><code>replicate : (n : Nat) → A → Vec A n</code></td>
+      </tr>
+      <tr>
+        <td><code>Σ x : A, B x</code></td>
+        <td>"There is an <code>x</code> of type <code>A</code> and a <code>B x</code>." A pair whose
+        second component's type depends on the first.</td>
+        <td><code>Σ n : Nat, Vec A n</code> — a list with its length</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>When <code>B</code> does not mention <code>x</code>, <code>Π x : A, B</code> is just
+  <code>A → B</code>, and <code>Σ x : A, B</code> is just <code>A × B</code>. The dependent versions
+  are generalisations, not a different world.</p>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart TB
+  PI["Π x : A, B x<br/>for every x, a B x"] --> F["function<br/>input x, output B x"]
+  SIG["Σ x : A, B x<br/>an x and a B x"] --> P["pair<br/>witness x, evidence B x"]
+  </script></div>
+
+  <p>In Lean, <code>∀ x : A, P x</code> is notation for a dependent function type, and
+  <code>∃ x : A, P x</code> is an inductive proposition. The <code>Σ</code> type is the
+  data-carrying version, in <code>Type</code>. The shapes correspond; the universes differ. That
+  difference matters when you want to extract a witness and compute with it.</p>
+
+  <h2 id="stronger-than-test">Why this is stronger than a test</h2>
+  <p>A test checks one input. A type checks every input the program can be given. Here are the
+  examples that make the difference concrete.</p>
+
+  <table>
+    <thead><tr><th>Property</th><th>Ordinary type</th><th>Dependent type</th><th>What the checker catches</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Safe head</td>
+        <td><code>head : List A → Option A</code></td>
+        <td><code>head : Vec A (n + 1) → A</code></td>
+        <td>The dependent version cannot be called on an empty vector; no <code>None</code> branch.</td>
+      </tr>
+      <tr>
+        <td>Zip equal lengths</td>
+        <td><code>zip : List A → List B → List (A × B)</code></td>
+        <td><code>zip : Vec A n → Vec B n → Vec (A × B) n</code></td>
+        <td>Mismatched lengths are a type error, not a runtime surprise.</td>
+      </tr>
+      <tr>
+        <td>Append length</td>
+        <td><code>append : List A → List A → List A</code></td>
+        <td><code>append : Vec A m → Vec A n → Vec A (m + n)</code></td>
+        <td>The result length is guaranteed, not tested.</td>
+      </tr>
+      <tr>
+        <td>Bounded number</td>
+        <td><code>Nat</code></td>
+        <td><code>Fin n</code></td>
+        <td>A value of <code>Fin n</code> is a number less than <code>n</code>; out-of-range is
+        unrepresentable.</td>
+      </tr>
+      <tr>
+        <td>Protocol state</td>
+        <td><code>Packet</code> with a status field</td>
+        <td><code>Packet s</code>, indexed by the state</td>
+        <td>Only operations legal in state <code>s</code> typecheck; illegal transitions do not.</td>
+      </tr>
+      <tr>
+        <td>Units</td>
+        <td><code>Float</code></td>
+        <td><code>Metres</code>, <code>Seconds</code>, <code>Metres / Second</code></td>
+        <td>Adding metres to seconds is a type error.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>The state-machine example is the one closest to Blockies. Imagine a type of states and a
+  transition function whose result type is indexed by the next state:</p>
+
+  <pre><code>transition : (s : State) → Event s → State (next s)</code></pre>
+
+  <p>If <code>Event s</code> only contains the events legal in state <code>s</code>, and
+  <code>next s</code> is the only legal successor, then an illegal transition is not a runtime error.
+  It is a type error. The FSM inventory becomes a type, not a table of conventions.</p>
+
+  <h2 id="price">The price</h2>
+  <p>Dependent types are not a free correctness spell. They move work from testing to type checking,
+  and type checking can become hard.</p>
+
+  <table>
+    <thead><tr><th>Cost</th><th>What it feels like</th><th>How to live with it</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Harder inference</strong></td>
+        <td>The checker cannot always guess the indices; you write more annotations.</td>
+        <td>Use implicit arguments, named arguments, and helper lemmas.</td>
+      </tr>
+      <tr>
+        <td><strong>Equality is subtle</strong></td>
+        <td><code>0 + n</code> and <code>n</code> may not be definitionally equal; you need a
+        rewrite or induction.</td>
+        <td>Learn the difference between definitional and propositional equality; use
+        <code>simp</code> and rewriting.</td>
+      </tr>
+      <tr>
+        <td><strong>Dependent pattern matching</strong></td>
+        <td>The checker needs help seeing that a pattern refines an index.</td>
+        <td>Use the equation compiler, <code>cases</code>, and explicit motives.</td>
+      </tr>
+      <tr>
+        <td><strong>Termination and positivity</strong></td>
+        <td>Recursive definitions must terminate; inductive types must be strictly positive.</td>
+        <td>Use structural recursion or a well-founded measure; avoid exotic inductive types.</td>
+      </tr>
+      <tr>
+        <td><strong>Universes</strong></td>
+        <td><code>Type : Type</code> is inconsistent (Girard's paradox), so there is a hierarchy.</td>
+        <td>Let the elaborator infer levels; use universe polymorphism when needed.</td>
+      </tr>
+      <tr>
+        <td><strong>Proof burden</strong></td>
+        <td>Proofs are code; refactoring can break them.</td>
+        <td>Keep specifications stable; use automation; don't prove everything.</td>
+      </tr>
+      <tr>
+        <td><strong>Specification burden</strong></td>
+        <td>A dependent type can encode the wrong property perfectly.</td>
+        <td>Review the statement as carefully as the proof.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout warn">
+    <span class="label">The hard part is the statement</span>
+    <p>Most of the value and most of the risk are in the specification. "The vector has length
+    <code>n</code>" is easy. "The function is a correct sorting algorithm" is a long conjunction of
+    properties: sorted, a permutation, stable, terminating. A proof assistant checks the conjunction
+    you wrote, not the one you meant.</p>
+  </div>
+
+  <h2 id="cic">CIC in one page</h2>
+  <p>The logic behind Lean and Coq/Rocq is a family called the <a class="term"
+  href="glossary.html#cic">Calculus of Inductive Constructions</a> (CIC). You do not need the full
+  definition to understand the architecture, but the pieces are worth naming.</p>
+
+  <table>
+    <thead><tr><th>Piece</th><th>What it adds</th><th>Why it is there</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Dependent functions</strong></td><td><code>Π x : A, B x</code></td><td>Statements that depend on a value; universal quantification.</td></tr>
+      <tr><td><strong>Universes</strong></td><td><code>Prop</code>, <code>Type u</code>, <code>Sort u</code></td><td>Avoid <code>Type : Type</code> and keep the logic consistent.</td></tr>
+      <tr><td><strong>Inductive types</strong></td><td><code>Nat</code>, <code>List</code>, <code>Eq</code>, <code>And</code>, <code>Or</code></td><td>Define data and logical connectives uniformly.</td></tr>
+      <tr><td><strong>Recursors</strong></td><td>Primitive recursion and induction</td><td>Give a principled way to eliminate an inductive value.</td></tr>
+      <tr><td><strong>Definitions</strong></td><td><code>def</code>, <code>let</code>, unfolding</td><td>Name reusable terms; compute by unfolding.</td></tr>
+      <tr><td><strong>Quotients</strong></td><td><code>Quot</code>, <code>Quot.sound</code></td><td>Identify equivalent elements; needed for much of mathematics.</td></tr>
+      <tr><td><strong>Proof irrelevance</strong></td><td>Any two proofs of a proposition are equal</td><td>Proofs carry no data; they can be erased.</td></tr>
+    </tbody>
+  </table>
+
+  <p>The kernel's job is to check terms against these rules. It reduces terms to decide
+  definitional equality (β, δ, ι, ζ, η), checks universes and inductive declarations, and accepts or
+  rejects the proof. It does not know about tactics, mathlib, or your theorem's English meaning.</p>
+
+  <div class="callout">
+    <span class="label">A family, not a single system</span>
+    <p>"CIC" is a family of calculi, not one fixed definition. Lean 4's kernel is a variant with its
+    own choices about universes, quotients, proof irrelevance, and eta. When someone says "Lean is
+    CIC", read it as "Lean is in the CIC family", not "Lean is exactly the calculus in the
+    original papers".</p>
+  </div>
+
+  <h2 id="lean-layer">What Lean adds on top</h2>
+  <p>The kernel is small; the language is not. Lean adds a large layer of convenience that makes
+  dependent types usable by humans and agents.</p>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart TB
+  M["mathlib<br/>mathematics library"] --> T["tactics and automation<br/>simp, omega, ring, decide"]
+  T --> E["elaborator<br/>implicit arguments, type classes, coercions"]
+  E --> K["kernel<br/>CIC-family type checking"]
+  K --> C["checked theorem"]
+  </script></div>
+
+  <table>
+    <thead><tr><th>Layer</th><th>What it gives you</th><th>Trusted?</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Elaborator</strong></td><td>Implicit arguments, notation, type classes, coercions, overload resolution</td><td>No</td></tr>
+      <tr><td><strong>Tactics</strong></td><td>Goal-directed proof construction; <code>simp</code>, <code>rw</code>, <code>omega</code>, <code>ring</code>, <code>decide</code></td><td>No</td></tr>
+      <tr><td><strong>Mathlib</strong></td><td>A large library of definitions, lemmas, and algebraic structures</td><td>No (but checked by the kernel)</td></tr>
+      <tr><td><strong>Kernel</strong></td><td>Checks the final proof term</td><td>Yes</td></tr>
+    </tbody>
+  </table>
+
+  <p>This is exactly the architecture Blockies should recognise. A1 is the kernel; the SDK, agents,
+  and renderers are the elaborator and tactics. They can be large, convenient, and buggy, because
+  the kernel checks what they produce. The next page explains why that matters for trust, and the
+  last page maps it onto the Blockies layers.</p>
+
+  <h2 id="same-program">The "same program" argument</h2>
+  <p>Aram's last paragraph is the one that goes beyond ergonomics. In a dependently typed language,
+  you can write a program and a property of that program in the same language, and the same kernel
+  checks both. The property can be part of the program's type.</p>
+
+  <p>For example, a sorting function can be given this type:</p>
+
+  <pre><code>sort : (xs : List A) → Σ ys : List A, Sorted ys × Permutation xs ys</code></pre>
+
+  <p>Read it as: given a list, return a list that is sorted and is a permutation of the input. The
+  proof that the output has those properties is part of the program. In a non-dependent language,
+  you can still prove the same theorem in a separate logic, or test it, or write it in a comment.
+  The difference is that here the property is <em>internal</em> to the program's type, and the same
+  checker enforces it.</p>
+
+  <div class="callout good">
+    <span class="label">What "inevitable" means, and what it does not</span>
+    <p>If you want the property to be part of the program's type, dependent types are the natural
+    way to get it. That does not mean every program should be verified, or that other approaches
+    (refinement types, contracts, separation logic, runtime monitoring) are useless. It means that
+    <em>this particular combination</em> — one language, one checker, program and property together —
+    pushes you toward dependent types.</p>
+  </div>
+
+  <h2 id="takeaways">Takeaways</h2>
+  <ul>
+    <li>A dependent type mentions a value: <code>Vec A n</code>, <code>Fin n</code>,
+    <code>Packet s</code>. The property is part of the type.</li>
+    <li><code>Π</code> is a dependent function ("for every"); <code>Σ</code> is a dependent pair
+    ("there exists", with a witness).</li>
+    <li>Dependent types catch whole classes of errors that tests can only sample: length mismatch,
+    out-of-bounds access, illegal state transitions, unit confusion.</li>
+    <li>The price is annotation, proof burden, equality management, termination, and universes. Use
+    it where the property is important and stable.</li>
+    <li>CIC is the family of calculi behind Lean and Coq/Rocq. The kernel checks terms; the
+    elaborator, tactics, and libraries are the untrusted convenience layer.</li>
+  </ul>
+
+  <div class="check">
+    <details>
+      <summary>What does <code>Vec A n</code> put in the type that <code>List A</code> does not?</summary>
+      <p>The length. <code>Vec A n</code> is a list of exactly <code>n</code> elements, so the
+      checker can reject operations that assume the wrong length.</p>
+    </details>
+    <details>
+      <summary>What is the difference between <code>Π</code> and <code>Σ</code>?</summary>
+      <p><code>Π x : A, B x</code> is a function that returns a <code>B x</code> for each
+      <code>x</code>. <code>Σ x : A, B x</code> is a pair of a witness <code>x</code> and a proof of
+      <code>B x</code>. One is "for every", the other is "there exists, with evidence".</p>
+    </details>
+    <details>
+      <summary>Why can't you just use <code>Type : Type</code>?</summary>
+      <p>It makes the logic inconsistent: Girard's paradox is a version of Russell's paradox for
+      types. Universes give you a hierarchy <code>Type u : Type (u+1)</code> instead.</p>
+    </details>
+    <details>
+      <summary>Does dependent typing eliminate the need for tests?</summary>
+      <p>No. It eliminates some classes of errors, but it cannot tell you that the specification is
+      right, that the environment behaves, or that the performance is acceptable. Tests and
+      monitoring still matter.</p>
+    </details>
+  </div>
+
+  <div class="next">
+    <a href="propositions.html">← Propositions as types</a>
+    <a href="proof-assistants.html">Next: proof assistants →</a>
+  </div>
+</main>
+<script src="../assets/vendor/pele.global.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

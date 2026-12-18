@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Midnight Auction: a complex case · Blockies</title>
+<link rel="stylesheet" href="../assets/site.css">
+<script>try{var t=localStorage.getItem("blockies-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-root="..">
+<div id="nav"></div>
+<main>
+  <p class="crumb"><a href="../index.html">Blockies</a> / Concepts</p>
+  <h1 id="auction">The Midnight Auction: a complex case</h1>
+  <p class="lede">One night, one Board, twelve lots, three audiences, two external services, and
+  every layer in the stack. This is the crew put to work.</p>
+
+  <div class="callout">
+    <span class="label">How to read this page</span>
+    <p>Aliases are in <strong>bold</strong>; the canonical term is in parentheses on first use.
+    The story is fictional. The architecture, constraints, and failure classes are the ones in the
+    specifications. If a term is unfamiliar, the <a href="crew.html">crew page</a> and
+    <a href="runtime-visual.html">Runtime, visualized</a> are the map.</p>
+  </div>
+
+  <div class="card">
+    <h3>Chapters</h3>
+    <ol>
+      <li><a href="#players">The Players and the alien process</a></li>
+      <li><a href="#cast">The Rulebook and the cast</a></li>
+      <li><a href="#referee">The Referee: one bid is one Turn</a></li>
+      <li><a href="#stage-manager">The Stage Manager: clocks, Jobs, waits, cancellation</a></li>
+      <li><a href="#hands">The Hands: Errands and the outside world</a></li>
+      <li><a href="#painter">The Painter and the Window: Lenses and Badges</a></li>
+      <li><a href="#night">The whole night: the full trace</a></li>
+      <li><a href="#failures">When things go wrong</a></li>
+      <li><a href="#assurance">What is checked where</a></li>
+      <li><a href="#cheat">The cheat sheet</a></li>
+    </ol>
+  </div>
+
+  <h2 id="players">Chapter 1 — The Players and the alien process</h2>
+  <p>The auction house already has an <strong>alien process</strong>: an ERP catalogue, a payment
+  provider, an SMS/email service, and a live stream. It wants a <strong>Board</strong> (World) for
+  twelve lots, with in-room and online bidders, an auctioneer, and a public audience screen.</p>
+
+  <div class="callout warn">
+    <span class="label">Design direction, not frozen protocol</span>
+    <p>This story is a teaching case. Errands follow the BFX effects draft and Lenses follow the
+    BPR view/session draft. Illustrative verbs such as <code>payment.authorize</code> and
+    <code>view.*</code> are outside the 0.x policy schema (four verbs + dispatch grant). The auction
+    conformance scenarios below are target vectors, not complete fixture files yet.</p>
+  </div>
+
+  <p>The <strong>Players</strong> (A6 operators) are the auctioneer, the bidders, the audience, and
+  the AI agent hired to build and operate the Board. The agent observes the existing process and
+  makes a semantic mapping. It does not get a magic importer, and it does not invent a new entity
+  kind. It gets the fixed vocabulary: <strong>Pieces</strong> (Blockies), <strong>Squads</strong>
+  (Composites), <strong>Jobs</strong> (Runs), <strong>Piece Cards</strong> (Blueprints),
+  <strong>Job Cards</strong> (Process definitions), and <strong>Composite definitions</strong>.</p>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart TB
+  EXT["external auction process<br/>ERP · payments · messaging"]
+  AG["An AI Player<br/>A6 · operator"]
+  MAP["semantic mapping<br/>lots → Pieces<br/>desk → Squads<br/>timers/payment → Jobs<br/>bids → events<br/>audiences → Lenses"]
+  BOARD["The Board<br/>World document"]
+  RULE["The Rulebook<br/>A0 · Protocol"]
+  REF["The Referee<br/>A1 · Core"]
+  SM["The Stage Manager<br/>A3 · Host and Session"]
+  VIEW["Lenses · Badges · Windows"]
+  PLAY["The Players<br/>auctioneer · bidders · audience"]
+  AG -->|"observes"| EXT
+  AG -->|"maps into"| MAP
+  MAP -->|"writes"| BOARD
+  RULE -->|"constrains"| BOARD
+  BOARD -->|"is validated by"| REF
+  REF -->|"rejects with errors to"| AG
+  REF -->|"hands the validated Board to"| SM
+  SM -->|"schedules sessions and publishes Snapshots to"| VIEW
+  VIEW -->|"shows"| PLAY
+  PLAY -->|"gives intent and feedback to"| AG
+  </script></div>
+
+  <p class="small">Arrows say what the source does to the target. “Hands the validated Board
+  to” means the Referee passes a validated Board to the Stage Manager; it does not mean the
+  Referee accepts the Stage Manager. The long edge on the right is the feedback loop: the
+  Players give intent and feedback back to the AI Player.</p>
+
+  <table>
+    <thead><tr><th>Alien concept</th><th>Blockies representation</th></tr></thead>
+    <tbody>
+      <tr><td>Lot, bidder, auctioneer, clock</td><td><strong>Pieces</strong> (Blockies) with <strong>Piece Cards</strong></td></tr>
+      <tr><td>Lot display, auction desk</td><td><strong>Squads</strong> (Composites): Brain, Parts, Members</td></tr>
+      <tr><td>Lot timer, payment, auction coordination</td><td><strong>Jobs</strong> (Runs) from <strong>Job Cards</strong></td></tr>
+      <tr><td>Bid, close, payment result</td><td>Event <strong>Sockets</strong> (ports) and <strong>Wires</strong> (connections)</td></tr>
+      <tr><td>Payment, SMS, ERP update</td><td><strong>Errands</strong> (effects, BFX draft), executed after commit</td></tr>
+      <tr><td>Public screen, bidder phone, auctioneer console</td><td><strong>Lenses</strong> (views, BPR draft) and <strong>Windows</strong> (clients)</td></tr>
+      <tr><td>Who may bid, open, close, or settle</td><td><strong>Badges</strong> (grants): policy grants carry verb and scope; the Captain's dispatch grant carries composite, epoch, and memberSet</td></tr>
+      <tr><td>Where the lots sit</td><td><strong>Spots</strong> (placements) on the <strong>Grid</strong> (Frame)</td></tr>
+    </tbody>
+  </table>
+
+  <p>The agent authors or reuses the Cards — from published packages or embedded definitions —
+  pins them by digest, wires the Sockets, and validates the Board. The external systems stay
+  outside; they will be reached through Errands later. This chapter is design time. The next
+  chapter is the cast.</p>
+
+  <h2 id="cast">Chapter 2 — The Rulebook and the cast</h2>
+  <p><strong>Rulebook</strong> (A0 Protocol) defines the ontology, the BTS value types, the
+  invariants, and the conformance fixtures. Every other layer is a consumer. The cast is one
+  Board, one Grid, two Squads, three Jobs, and a collection of Pieces.</p>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart TB
+  BOARD["Board: Midnight Auction"]
+  DESK["Squad: auctionDesk<br/>Brain: auctionBrain"]
+  LOT["Squad: lot42Widget<br/>Parts: title · photo · price<br/>Members: settlement42 · bidHistory42"]
+  LB["Piece: lot42<br/>Brain of lot42Widget"]
+  AB["Piece: auctionBrain<br/>Brain of auctionDesk"]
+  SET["Piece: settlement42<br/>Member of lot42Widget"]
+  MGR["Job: auctionManager<br/>Captain · composite.dispatch"]
+  TIMER["Job: lot42Timer<br/>host: lot42"]
+  PAY["Job: payment42<br/>host: settlement42"]
+  BOARD -->|"contains"| DESK
+  DESK -->|"contains"| LOT
+  DESK -->|"contains"| AB
+  AB -->|"hosts"| MGR
+  LOT -->|"contains"| LB
+  LOT -->|"contains"| SET
+  LB -->|"hosts"| TIMER
+  SET -->|"hosts"| PAY
+  </script></div>
+
+  <table>
+    <thead><tr><th>Thing</th><th>Alias</th><th>Canonical</th><th>Role</th></tr></thead>
+    <tbody>
+      <tr><td><code>lot42</code></td><td>A Piece</td><td>Blockie</td><td>Brain of <code>lot42Widget</code>; holds price, status, timer output; hosts <code>lot42Timer</code>.</td></tr>
+      <tr><td><code>lotTitle42</code>, <code>lotPhoto42</code>, <code>lotPrice42</code></td><td>Parts</td><td>Parts</td><td>Vacant visual slices of the lot. They cannot host Jobs, source aliases, or be dispatch targets.</td></tr>
+      <tr><td><code>settlement42</code></td><td>A Piece</td><td>Blockie</td><td>Member of <code>lot42Widget</code>; holds payment status; hosts <code>payment42</code>.</td></tr>
+      <tr><td><code>bidHistory42</code></td><td>A Piece</td><td>Blockie</td><td>Member of <code>lot42Widget</code>; records bids; exposes a count output.</td></tr>
+      <tr><td><code>auctionBrain</code></td><td>A Piece</td><td>Blockie</td><td>Brain of <code>auctionDesk</code>; hosts the Captain.</td></tr>
+      <tr><td><code>lot42Widget</code></td><td>A Squad</td><td>Composite</td><td>One lot: Brain, three Parts, two Members; aliases for price, status, time, open, close.</td></tr>
+      <tr><td><code>auctionDesk</code></td><td>A Squad</td><td>Composite</td><td>Brain <code>auctionBrain</code>, Members <code>lot42Widget</code>, <code>lot43Widget</code>; folds over lot outputs.</td></tr>
+      <tr><td><code>auctionManager</code></td><td>A Captain</td><td>Manager Run</td><td>Hosted by <code>auctionBrain</code>; holds <code>composite.dispatch</code> over the desk’s direct Members.</td></tr>
+      <tr><td><code>lot42Timer</code></td><td>A Job</td><td>Run</td><td>Hosted by <code>lot42</code>; waits on a timer; publishes time and expiry.</td></tr>
+      <tr><td><code>payment42</code></td><td>A Job</td><td>Run</td><td>Hosted by <code>settlement42</code>; waits on the payment provider; publishes settlement state.</td></tr>
+    </tbody>
+  </table>
+
+  <h3 id="rulebook">The Rulebook’s auction rules</h3>
+  <p>The BTS types are the contracts: <code>Money</code> (amount plus currency), <code>Bid</code>
+  (bidder, amount, time, nonce), <code>LotStatus</code> (<code>open</code>, <code>closing</code>,
+  <code>sold</code>, <code>unsold</code>, <code>payment_failed</code>), and
+  <code>PaymentStatus</code> (<code>pending</code>, <code>authorized</code>, <code>declined</code>,
+  <code>settled</code>).</p>
+
+  <ul>
+    <li>One Brain per Squad; one Composite per entity; membership is acyclic.</li>
+    <li>One active Job per Piece. That is why the timer lives on <code>lot42</code>, payment lives on
+    <code>settlement42</code>, and the Captain lives on <code>auctionBrain</code>.</li>
+    <li>A Part is vacant and visual. It cannot host a Job, source an alias or fold, or be a dispatch
+    target.</li>
+    <li>A bid must be at least the next minimum, in the lot’s currency, while the lot is open.</li>
+    <li>A sold lot has exactly one winner. A price cannot be negative. A public Lens cannot see the
+    reserve or bidder identities.</li>
+    <li>One producer per value output. A Run publishes only to its declared outputs.</li>
+    <li>A manager dispatch grant must carry the current designation epoch. A stale grant is rejected.</li>
+  </ul>
+
+  <p>Target conformance vectors should cover at least: a valid bid, a low bid, a stale dispatch
+  grant, a bid on a closed lot, an anti-sniping extension, a declined payment, a duplicate payment
+  result, a manager dispatch after a membership change, and a public-Lens redaction. These are
+  goals for the conformance suite, not fixture files present in <code>schema/</code> today.</p>
+
+  <h3 id="sockets">Sockets, Wires, Spots, Lenses, Badges</h3>
+  <table>
+    <thead><tr><th>Kind</th><th>Auction examples</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Sockets</strong> (ports)</td><td><code>lot42.bid</code> (event in), <code>lot42.close</code> (event in), <code>lot42.currentPrice</code> (value out), <code>lot42.timeRemaining</code> (value out, process), <code>settlement42.paymentResult</code> (event in, claimable), <code>auctionBrain.timerExpired</code> (event in, claimable).</td></tr>
+      <tr><td><strong>Wires</strong> (connections)</td><td><code>lot42.timerExpired → auctionBrain.timerExpired</code>; <code>settlement42.paymentSettled → lot42.paymentSettled</code>.</td></tr>
+      <tr><td><strong>Aliases</strong></td><td><code>lot42Widget.currentPrice</code> sources <code>lot42.currentPrice</code>; <code>auctionDesk.highestBid</code> sources a <code>max</code> fold over the lot widgets’ public price outputs.</td></tr>
+      <tr><td><strong>Spots</strong> (placements)</td><td>Lot widgets on the Grid; the audience screen and auctioneer console are Windows, not placements. Geometry is inert: moving a lot does not change the trace.</td></tr>
+      <tr><td><strong>Lenses</strong> (views)</td><td>Public, Bidder, Auctioneer, Audit. One Board, four views (BPR draft sessions/views; extra view verbs are illustrative).</td></tr>
+      <tr><td><strong>Badges</strong> (grants)</td><td>Policy grants (verb + scope): <code>bid.lot42</code>, <code>read.lot42</code>, mutate scopes. Dispatch grant: <code>composite.dispatch</code> with composite, epoch, memberSet. Verbs such as <code>payment.authorize</code> and <code>view.audit</code> are illustrative extensions, not in the 0.x policy schema.</td></tr>
+    </tbody>
+  </table>
+
+  <p>The <strong>Captain</strong> (manager) is a Job, not a Piece. It is hosted by
+  <code>auctionBrain</code>, is a direct member of <code>auctionDesk</code>, and holds
+  <code>composite.dispatch</code> over the desk’s direct Members. It can dispatch to the lot
+  widgets’ public event aliases. It cannot read the nested <code>lot42</code> state, add or remove
+  children, cancel child Jobs, or write the document.</p>
+
+  <h2 id="referee">Chapter 3 — The Referee: one bid is one Turn</h2>
+  <p>A <strong>Turn</strong> (transaction) is one atomic unit of change. The <strong>Referee</strong>
+  (A1 Core) validates, stages, runs the phases, and commits a <strong>Snapshot</strong>
+  (committed generation), or rejects the Turn and leaves the previous Snapshot in place.</p>
+
+  <div class="mermaid"><script type="text/plain">
+sequenceDiagram
+  participant B as Bidder
+  participant W as Bidder Window
+  participant S as Stage Manager
+  participant R as Referee
+  participant L as lot42
+  participant C as Calculators
+  participant P as Painter
+  B->>W: tap bid 120
+  W->>S: command + Badge
+  S->>R: start Turn
+  R->>R: validate type, Badge, revision, minimum
+  R->>L: deliver bid event
+  L-->>R: new state: price, high bidder, last bid
+  R->>C: derive next minimum, time, display
+  C-->>R: outputs
+  R-->>S: Snapshot
+  S->>P: publish
+  P-->>W: draw
+  W-->>B: show
+  </script></div>
+
+  <table>
+    <thead><tr><th>Phase</th><th>What happens in the auction</th></tr></thead>
+    <tbody>
+      <tr><td><strong>accept</strong></td><td>The Stage Manager resolves the bidder session, the lot endpoint, and the bid payload.</td></tr>
+      <tr><td><strong>validate</strong></td><td>The Referee checks the <code>Bid</code> type, the Badge’s verb/scope/epoch, the document revision, the lot status, the currency, and the minimum bid.</td></tr>
+      <tr><td><strong>stage</strong></td><td>A private working copy. The audience sees nothing yet.</td></tr>
+      <tr><td><strong>event</strong></td><td>The <code>lot42</code> Responder updates price, high bidder, and last-bid time; it emits <code>outbid</code>. The <code>bidHistory42</code> Responder appends the bid.</td></tr>
+      <tr><td><strong>process</strong></td><td>No Job step is usually needed for a bid. The anti-sniping timer observes <code>lastBidAt</code> in the value phase, so it is scheduled for a later Turn (P-33/P-34).</td></tr>
+      <tr><td><strong>value</strong></td><td>Calculators derive <code>nextMinBid</code>, <code>timeRemaining</code>, <code>displayPrice</code>, and the desk folds <code>highestBid</code>/<code>totalBids</code>.</td></tr>
+      <tr><td><strong>prepare</strong></td><td>Invariants: one winner, non-negative price, valid status; hashes for the candidate generation.</td></tr>
+      <tr><td><strong>commit</strong></td><td>Snapshot N+1 becomes the truth.</td></tr>
+      <tr><td><strong>publish</strong></td><td>Lenses receive the Snapshot; the Painter draws; the Window shows.</td></tr>
+      <tr><td><strong>effects</strong></td><td>A Run observing <code>outbid</code> can request an Errand notification after commit; the result comes back later.</td></tr>
+    </tbody>
+  </table>
+
+  <p>Inside the event phase, the <strong>Responders</strong> (reducers) are the writers of Piece
+  state. The <strong>Calculators</strong> (compute) are the writers of derived outputs, never of
+  stored state. The counter-example is a low bid: it is rejected before staging, so no Responder
+  runs and no Snapshot is produced. A stale Badge or a bid on a closed lot is the same.</p>
+
+  <div class="callout good">
+    <span class="label">The Referee’s guarantee</span>
+    <p><strong>Preservation:</strong> every commit preserves the auction invariants.
+    <strong>Progress:</strong> every well-formed bid either commits or is rejected with a classified
+    reason; it never gets stuck halfway. That is the auction’s type safety.</p>
+  </div>
+
+  <h2 id="stage-manager">Chapter 4 — The Stage Manager: clocks, Jobs, waits, cancellation</h2>
+  <p>The <strong>Stage Manager</strong> (A3 Host and Session) decides when a Turn starts: a bid
+  command, a timer wake-up, an effect result, a human response. The Referee decides what commits.
+  Jobs are not threads; they are resumable state machines stepped at most once per Turn.</p>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart LR
+  Q["queued"] -->|"scheduler starts"| R["running<br/>one bounded step"]
+  R -->|"deadline not reached"| W["waiting<br/>timer"]
+  W -->|"timer fires"| R
+  R -->|"late bid within 30s"| E["extend deadline<br/>read lastBidAt"]
+  E -->|"returns to"| W
+  R -->|"deadline reached"| X["publish timerExpired<br/>outcome"]
+  R -->|"cancel request"| C["cancelling"]
+  C -->|"ack or grace"| Z["cancelled"]
+  </script></div>
+
+  <table>
+    <thead><tr><th>Job</th><th>Host Piece</th><th>Waits on</th><th>Reads</th><th>Publishes</th><th>Badge</th></tr></thead>
+    <tbody>
+      <tr><td><code>lot42Timer</code></td><td><code>lot42</code></td><td><code>timer</code>, and a later Turn after <code>lastBidAt</code> changes</td><td><code>lastBidAt</code>, <code>status</code></td><td><code>timeRemaining</code> value; <code>timerExpired</code> event</td><td>none</td></tr>
+      <tr><td><code>payment42</code></td><td><code>settlement42</code></td><td><code>external_service</code>, then <code>human_permission</code> for a high-value exception</td><td><code>amountDue</code>, <code>winner</code></td><td><code>paymentStatus</code> value; <code>paymentSettled</code> event</td><td><code>payment.authorize</code></td></tr>
+      <tr><td><code>auctionManager</code></td><td><code>auctionBrain</code></td><td><code>inbox</code>, <code>human_permission</code></td><td><code>highestBid</code>, <code>statuses</code></td><td>dispatch to lot widget aliases</td><td><code>composite.dispatch</code></td></tr>
+    </tbody>
+  </table>
+
+  <p>The timer does not close the lot itself. It publishes <code>timerExpired</code>; a Wire carries
+  it to <code>auctionBrain.timerExpired</code>; the Captain claims that input, wakes, and dispatches
+  <code>close</code> to the lot widget. The timer has no management authority. This is the separation
+  of Job roles: the timer measures, the Captain coordinates, the lot Responder decides sold/unsold.</p>
+
+  <table>
+    <thead><tr><th>Socket</th><th>Owner</th><th>Delivery</th></tr></thead>
+    <tbody>
+      <tr><td><code>lot42.bid</code></td><td>Responder</td><td>Reducer-owned. The bid updates the lot directly.</td></tr>
+      <tr><td><code>lot42.close</code></td><td>Responder</td><td>Reducer-owned. The Captain dispatches it; the lot decides sold/unsold.</td></tr>
+      <tr><td><code>lot42.paymentSettled</code></td><td>Responder</td><td>Reducer-owned. A Wire from <code>settlement42</code> delivers it.</td></tr>
+      <tr><td><code>settlement42.paymentResult</code></td><td><code>payment42</code></td><td>Claimed input: the result goes to the Job’s inbox, not the settlement Responder.</td></tr>
+      <tr><td><code>auctionBrain.timerExpired</code></td><td><code>auctionManager</code></td><td>Claimed input: the timer’s expiry becomes a Captain inbox item.</td></tr>
+    </tbody>
+  </table>
+
+  <p>Anti-sniping is a scheduling story. A bid changes <code>lastBidAt</code> in the value phase. The
+  timer reads that value in a later Turn, so it cannot observe a value change in the Turn that
+  produced it. If the bid arrived within 30 seconds of the deadline, the timer extends and returns
+  to <code>waiting</code>. If not, it publishes <code>timerExpired</code> and the Captain closes the
+  lot. No thread, no sleep, no race.</p>
+
+  <p>The Captain’s dispatch grant has an epoch. If the auction desk membership changes, the old grant is
+  invalid and the Captain needs a new designation and grant. The Captain cannot read child state, cancel a
+  child Job, or write the document. Cancellation authority is separate: the auctioneer can suspend
+  the session, the Stage Manager applies the policy, and a child Job’s cancellation is a request,
+  not a silent kill.</p>
+
+  <h2 id="hands">Chapter 5 — The Hands: Errands and the outside world</h2>
+  <p>The <strong>Hands</strong> (A2 Adapters) execute bounded steps and, after commit, perform
+  <strong>Errands</strong> (effects). The external payment provider, SMS service, and ERP stay
+  outside. The Hands never write World state; only an A1 commit does.</p>
+
+  <div class="mermaid"><script type="text/plain">
+sequenceDiagram
+  participant S as Stage Manager
+  participant R as Referee
+  participant L as lot42
+  participant P as payment42
+  participant H as Hands
+  participant X as payment provider
+  R->>P: attach or wake after close
+  P->>R: step returns Errand: authorize
+  R-->>S: Snapshot
+  S->>H: execute after commit
+  H->>X: authorize payment
+  X-->>H: approved or declined
+  H-->>S: result event later
+  S->>R: next Turn
+  R->>P: step with inbox result
+  P-->>R: paymentStatus
+  R->>L: settle or mark payment_failed
+  R-->>S: Snapshot
+  </script></div>
+
+  <table>
+    <thead><tr><th>Errand</th><th>From</th><th>To</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td><code>payment.authorize</code></td><td><code>payment42</code></td><td>Payment provider</td><td><code>approved</code> or <code>declined</code>, with a reference</td></tr>
+      <tr><td><code>notify.outbid</code></td><td><code>lot42</code> or the desk</td><td>SMS/email</td><td>Delivered; no World state change</td></tr>
+      <tr><td><code>erp.recordSale</code></td><td><code>payment42</code> or the desk</td><td>ERP</td><td>Sale reference; later event</td></tr>
+      <tr><td><code>stream.announce</code></td><td>the desk</td><td>Live stream</td><td>Presentation only; not a World write</td></tr>
+    </tbody>
+  </table>
+
+  <p>Every Errand carries an idempotency key. The inbox is at-least-once, so the Payment Job must be
+  idempotent or declare otherwise. A duplicate “approved” result must not charge twice. A timeout
+  is a wait, not a failure by itself: the Job can retry, ask a human, or fail with a classified
+  outcome.</p>
+
+  <p>The Hands also include a simulation service. A “what-if” auction with synthetic bidders can
+  publish a projected price curve; it never writes the Board. Simulation is an Errand-plus-derived
+  output provider, not a second writer.</p>
+
+  <h2 id="painter">Chapter 6 — The Painter and the Window: Lenses and Badges</h2>
+  <p>There is one Board and one Snapshot. The <strong>Painter</strong> (A4 Presentation) renders it;
+  the <strong>Window</strong> (A5 Clients) lets a Player see and touch it. A <strong>Lens</strong>
+  (view) is a filter with its own grants; it is not a copy of the World.</p>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart LR
+  BOARD["One Board<br/>one Snapshot"] -->|"exposes to"| PUB["Public Lens"]
+  BOARD -->|"exposes to"| BID["Bidder Lens"]
+  BOARD -->|"exposes to"| AUC["Auctioneer Lens"]
+  BOARD -->|"exposes to"| AUD["Audit Lens"]
+  PUB -->|"is painted by"| PA["Painter<br/>audience screen"]
+  BID -->|"is painted by"| PB["Painter<br/>bidder phone"]
+  AUC -->|"is painted by"| PC["Painter<br/>auctioneer console"]
+  AUD -->|"is painted by"| PD["Painter<br/>audit view"]
+  PA -->|"is shown in"| WA["Window: audience"]
+  PB -->|"is shown in"| WB["Window: bidder"]
+  PC -->|"is shown in"| WC["Window: auctioneer"]
+  PD -->|"is shown in"| WD["Window: audit"]
+  </script></div>
+
+  <table>
+    <thead><tr><th>Lens</th><th>Who</th><th>Sees</th><th>Can do</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Public</strong></td><td>Audience screen, stream</td><td>Current lot, current price, status, time</td><td>View only</td></tr>
+      <tr><td><strong>Bidder</strong></td><td>Bidder phone</td><td>Public info, own max bid, own status</td><td>Bid on the current lot, with a Badge</td></tr>
+      <tr><td><strong>Auctioneer</strong></td><td>Auctioneer console</td><td>All lots, reserves, identities, payment state</td><td>Open, close, suspend, settle exception</td></tr>
+      <tr><td><strong>Audit</strong></td><td>Compliance desk</td><td>Read-only history and payment status</td><td>View only</td></tr>
+    </tbody>
+  </table>
+
+  <p>The Painter has no write path. It can animate a price flash, a countdown, or a sold stamp, but
+  animation never changes a value. The Window is thin: it sends commands and displays Snapshots; it
+  does not own protocol semantics. The audience Window cannot bid. The bidder Window cannot see the
+  reserve or another bidder’s maximum. The auctioneer Window can see both, but only through the
+  Auctioneer Lens and its Badges.</p>
+
+  <p>The <strong>Players</strong> (A6) are the humans, the AI agent, and the automation. An in-world
+  representative Piece or Job is not the Player’s identity. The bidder is a Player; a
+  <code>bidderProxy</code> Piece on the audience board is only a representative. The auctioneer is a
+  Player; the console is a Window, not the auctioneer.</p>
+
+  <h2 id="night">Chapter 7 — The whole night: the full trace</h2>
+  <p>Here is one lot from gavel to settlement. The first sequence is the gavel: open, bid, anti-snipe,
+  close. The second is the money: authorize, settle, update the Board.</p>
+
+  <h3 id="gavel">The gavel</h3>
+  <div class="mermaid"><script type="text/plain">
+sequenceDiagram
+  participant A as Auctioneer
+  participant B as Bidder
+  participant S as Stage Manager
+  participant R as Referee
+  participant L as lot42
+  participant T as lot42Timer
+  participant M as auctionManager
+  A->>S: open lot 42 + Badge
+  S->>R: Turn
+  R->>M: inbox: nextLot
+  M->>R: dispatch open to lot42Widget
+  R->>L: open event
+  L-->>R: status open
+  R-->>S: Snapshot
+  S->>T: attach timer Job
+  B->>S: bid 120 + Badge
+  S->>R: Turn
+  R->>L: bid event
+  L-->>R: price 120, lastBidAt
+  R-->>S: Snapshot
+  T->>R: timer fires
+  R->>T: step: read lastBidAt
+  T-->>R: publish timerExpired
+  R->>M: inbox: timerExpired
+  M->>R: dispatch close to lot42Widget
+  R->>L: close event
+  L-->>R: sold to B
+  R-->>S: Snapshot
+  </script></div>
+
+  <p>The timer measures; the Captain coordinates; the lot Responder decides sold or unsold. The
+  auctioneer never writes the lot directly. The audience sees only the committed Snapshots.</p>
+
+  <h3 id="settlement">The settlement</h3>
+  <div class="mermaid"><script type="text/plain">
+sequenceDiagram
+  participant S as Stage Manager
+  participant R as Referee
+  participant L as lot42
+  participant P as payment42
+  participant H as Hands
+  participant X as payment provider
+  R->>P: attach after close
+  P->>R: Errand: authorize
+  R-->>S: Snapshot: sold, payment pending
+  S->>H: execute after commit
+  H->>X: authorize
+  X-->>H: approved
+  H-->>S: result event later
+  S->>R: next Turn
+  R->>P: step with inbox
+  P-->>R: paymentStatus settled
+  R->>L: paymentSettled
+  L-->>R: status settled
+  R-->>S: Snapshot: settled
+  </script></div>
+
+  <table>
+    <thead><tr><th>Step</th><th>Aliases</th><th>Canonical mechanics</th></tr></thead>
+    <tbody>
+      <tr><td>Open the lot</td><td>Auctioneer → Stage Manager → Referee → Captain → lot Responder</td><td>A command is validated; a manager Job dispatches an open event; the lot reducer changes status; a Snapshot commits.</td></tr>
+      <tr><td>Bid</td><td>Bidder → Window → Stage Manager → Referee → Responder → Calculators</td><td>A Turn validates the Badge and minimum; the reducer updates price; compute derives display; the Snapshot commits.</td></tr>
+      <tr><td>Anti-snipe</td><td>Timer Job → Referee → later Turn</td><td>The timer reads <code>lastBidAt</code> after the value phase; it extends or expires; no step observes a value change in the Turn that produced it.</td></tr>
+      <tr><td>Close</td><td>Timer → Captain → lot Responder</td><td>The timer publishes <code>timerExpired</code>; the Captain claims it and dispatches close; the lot reducer sets sold/unsold.</td></tr>
+      <tr><td>Pay</td><td>Payment Job → Hands → provider → later Turn</td><td>An Errand is authorized after commit; the result returns as an event; the Job claims it and publishes settlement; the lot reducer marks paid.</td></tr>
+      <tr><td>Show</td><td>Painter → Lenses → Windows</td><td>Renderers read committed Snapshots only; each Lens sees only what its Badge allows.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="failures">Chapter 8 — When things go wrong</h2>
+  <p>The interesting part of the architecture is not the happy path; it is the failure path. The
+  Snapshot is the truth, so a rejected Turn leaves the previous one intact. A run-local failure can
+  commit a failed Job without rolling back valid changes elsewhere.</p>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart LR
+  CMD["command or event"] -->|"is checked by"| V{"validate"}
+  V -->|"bad payload, Badge, or revision"| REJ["reject<br/>no Snapshot"]
+  V -->|"ok"| ST["stage and run phases"]
+  ST -->|"contract violation"| AB["abort<br/>no Snapshot"]
+  ST -->|"run-local failure"| COM["commit<br/>Job failed"]
+  ST -->|"ok"| SNAP["commit Snapshot"]
+  </script></div>
+
+  <table>
+    <thead><tr><th>Situation</th><th>Class</th><th>What happens</th><th>Snapshot?</th></tr></thead>
+    <tbody>
+      <tr><td>Bid below the minimum</td><td>Validation failure</td><td>Rejected before staging; the bidder sees the reason; no Responder runs.</td><td>No change</td></tr>
+      <tr><td>Stale or wrong-scope Badge</td><td>Validation failure</td><td>Rejected; the audit Lens records the attempt; a new Badge is required.</td><td>No change</td></tr>
+      <tr><td>Bid on a closed lot</td><td>Validation failure</td><td>Rejected; the public Lens still shows the previous sold state.</td><td>No change</td></tr>
+      <tr><td>Responder or Calculator contract violation</td><td>Transaction-fatal</td><td>The Turn aborts; no partial state; the previous Snapshot remains.</td><td>No change</td></tr>
+      <tr><td>Timer step throws or exceeds budget</td><td>Run-local failure</td><td>The timer Job fails; the Turn commits; the auctioneer Lens shows the lot still open; a recovery Job or human closes it.</td><td>Yes, Job failed</td></tr>
+      <tr><td>Payment declined</td><td>Effect result</td><td>The Payment Job handles the result; the lot goes to <code>payment_failed</code> or a retry path; the sale is not silently rolled back.</td><td>Yes</td></tr>
+      <tr><td>Payment timeout or duplicate result</td><td>Wait plus at-least-once</td><td>The Job retries with the same idempotency key; a duplicate is ignored; no double charge.</td><td>Yes</td></tr>
+      <tr><td>Captain dispatch after membership change</td><td>Validation failure</td><td>The old epoch is rejected; the Captain needs a new designation and grant.</td><td>No change</td></tr>
+      <tr><td>Auction suspended or a Job cancelled</td><td>Policy</td><td>The Stage Manager applies the policy; a cancellation is a request; the audit Lens sees the pause.</td><td>Yes, status change</td></tr>
+      <tr><td>Crash while a Job is running</td><td>Recovery policy</td><td>The Job fails or resumes from its checkpoint; the inbox is at-least-once; the step must be idempotent.</td><td>Depends on policy</td></tr>
+      <tr><td>Public Lens tries to see the reserve</td><td>Grant or filter</td><td>Redacted before the Painter; the Window never receives the value.</td><td>No change</td></tr>
+      <tr><td>Painter tries to write</td><td>Architecture violation</td><td>Impossible: A4 has no write path to A1. It can only read a Snapshot.</td><td>No change</td></tr>
+    </tbody>
+  </table>
+
+  <p>The two properties from Chapter 3 are doing the work. <strong>Preservation</strong> says every
+  commit still satisfies the auction invariants. <strong>Progress</strong> says every well-formed
+  command commits or is rejected with a classified reason. Neither says the auction is
+  <em>good</em>; a type-safe auction can still have a bad reserve policy or a confusing screen.</p>
+
+  <h2 id="assurance">Chapter 9 — What is checked where</h2>
+  <p>This is where the theory becomes practical. The auction does not use Lean proofs for the whole
+  system. It uses the lightest check that catches the failure it cares about, and it reserves
+  stronger checks for the parts where a mistake is catastrophic.</p>
+
+  <table>
+    <thead><tr><th>Check</th><th>Mechanism</th><th>Catches</th><th>Misses</th></tr></thead>
+    <tbody>
+      <tr><td><strong>BTS types</strong></td><td>A1 at load, attach, and validate</td><td>Wrong shape, wrong currency, invalid state type</td><td>Business intent; a valid bid that is strategically wrong</td></tr>
+      <tr><td><strong>A0 invariants</strong></td><td>A1 validator</td><td>Two Brains, duplicate producers, stale Badge, bad fold, membership cycle</td><td>Rules the Rulebook did not encode</td></tr>
+      <tr><td><strong>Conformance fixtures</strong></td><td>A0/A1 golden vectors</td><td>Known auction scenarios and regressions</td><td>Unknown scenarios</td></tr>
+      <tr><td><strong>Property tests</strong></td><td>Generated Worlds and Turns</td><td>Preservation and progress over many cases</td><td>A wrong specification</td></tr>
+      <tr><td><strong>Runtime monitoring</strong></td><td>A3/A4 telemetry and audit Lens</td><td>Observed anomalies in production</td><td>Prevention; it is after the fact</td></tr>
+      <tr><td><strong>Formal verification</strong></td><td>Not used for the whole auction</td><td>All executions of a model, if you model it</td><td>Model mismatch, proof cost, compiler trust</td></tr>
+      <tr><td><strong>AOT/JIT</strong></td><td>Implementation choice for the Window or host</td><td>Startup, peak performance, memory tradeoffs</td><td>Correctness; it is orthogonal to the type system</td></tr>
+    </tbody>
+  </table>
+
+  <p>The Board is declarative data. The Turn is an imperative transaction. The Responders and
+  Calculators are pure-ish functions with explicit inputs and outputs. There is no need for a
+  dependently typed protocol; the auction needs typed values, explicit rules, canonical identity,
+  bounded Jobs, and clear authority. If a property later becomes critical — say, the settlement
+  ledger or the canonicalizer — it can be verified separately. The whole auction does not need a
+  proof burden.</p>
+
+  <div class="callout">
+    <span class="label">Type safety is not auction correctness</span>
+    <p>A well-typed auction can still set the reserve too low, hide the wrong field, or frustrate a
+    bidder. Types and rules catch shape and invariants; they do not catch taste, policy, or a bad
+    model of the world.</p>
+  </div>
+
+  <h2 id="cheat">Chapter 10 — The cheat sheet</h2>
+  <div class="card">
+    <h3>The crew</h3>
+    <p><strong>Rulebook</strong> (A0) · <strong>Referee</strong> (A1) · <strong>Hands</strong> (A2) ·
+    <strong>Stage Manager</strong> (A3) · <strong>Painter</strong> (A4) · <strong>Window</strong> (A5) ·
+    <strong>Players</strong> (A6).</p>
+  </div>
+  <div class="card">
+    <h3>The cast</h3>
+    <p><strong>Board</strong> (World) · <strong>Grid</strong> (Frame) · <strong>Piece</strong> (Blockie) ·
+    <strong>Piece Card</strong> (Blueprint) · <strong>Squad</strong> (Composite) · <strong>Job</strong>
+    (Run) · <strong>Job Card</strong> (Process definition) · <strong>Turn</strong> (transaction) ·
+    <strong>Snapshot</strong> (committed generation) · <strong>Responder</strong> (reducer) ·
+    <strong>Calculator</strong> (compute) · <strong>Errand</strong> (effect) · <strong>Lens</strong>
+    (view) · <strong>Badge</strong> (grant) · <strong>Captain</strong> (manager) · <strong>Socket</strong>
+    (port) · <strong>Wire</strong> (connection) · <strong>Spot</strong> (placement).</p>
+  </div>
+  <div class="card">
+    <h3>One night in one sentence</h3>
+    <p>The Players act through the Window; the Stage Manager starts a Turn; the Referee checks it;
+    Responders change Piece state; Calculators derive outputs; Jobs wait and wake; the Hands run
+    Errands; the Referee commits a Snapshot; the Painter draws it; the Lenses show it; the Badges
+    decide who may do what.</p>
+  </div>
+
+  <div class="next">
+    <a href="crew.html">← The crew (aliases)</a>
+    <a href="runtime-visual.html">Runtime, visualized →</a>
+  </div>
+</main>
+<script src="../assets/vendor/pele.global.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

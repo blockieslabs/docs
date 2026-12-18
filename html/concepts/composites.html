@@ -92,14 +92,14 @@ flowchart TB
   fold total = sum(counter1.count, counter2.count)
   manager: orchestrator, hosted by managerBlockie</code></pre>
 
-  <h2 id="roles">The four roles</h2>
+  <h2 id="roles">Three membership roles and one designation</h2>
   <table>
-    <thead><tr><th>Role</th><th>What it is</th><th>Cardinality</th><th>Job</th></tr></thead>
+    <thead><tr><th>Term</th><th>What it is</th><th>Cardinality</th><th>Job</th></tr></thead>
     <tbody>
-      <tr><td><strong>Brain</strong></td><td>a Blockie</td><td>exactly one</td><td>owns the Composite's state, ports, and logic</td></tr>
-      <tr><td><strong>Part</strong></td><td>a Blockie</td><td>zero or more</td><td>renders a slice; vacant; driven by the Brain</td></tr>
-      <tr><td><strong>Member</strong></td><td>a Blockie or nested Composite</td><td>zero or more</td><td>an independent child; aliases, folds, management</td></tr>
-      <tr><td><strong>Manager</strong></td><td>a Run</td><td>zero or one</td><td>coordinates Members through <code>composite.dispatch</code></td></tr>
+      <tr><td><strong>Brain</strong> (role)</td><td>a Blockie</td><td>exactly one</td><td>owns the Composite's state, ports, and logic</td></tr>
+      <tr><td><strong>Part</strong> (role)</td><td>a Blockie</td><td>zero or more</td><td>renders a slice; vacant; driven by the Brain</td></tr>
+      <tr><td><strong>Member</strong> (role)</td><td>a Blockie or nested Composite</td><td>zero or more</td><td>an independent child; aliases, folds, management</td></tr>
+      <tr><td><strong>Manager</strong> (designation)</td><td>a Run</td><td>zero or one</td><td>coordinates Members through <code>composite.dispatch</code></td></tr>
     </tbody>
   </table>
 
@@ -139,13 +139,18 @@ flowchart TB
     </tbody>
   </table>
 
-  <p>A grouping can be <em>saved as</em> a definition; a template instance can be <em>forked</em>
-  into a grouping, keeping every child identity. Save-as captures roles and Blueprint references,
-  not state or identities.</p>
+  <p>A grouping can be <em>saved as</em> a <strong>Composite definition</strong>; a template
+  instance can be <em>forked</em> into a grouping, keeping every child identity. A definition
+  declares local nodes (role plus Blueprint or nested Composite reference), aliases, folds, and
+  optional presentation; save-as captures those and initial configuration, never state or
+  identities. In 0.x a definition has no per-instantiation parameters.</p>
 
   <h2 id="aliases">Aliases: the public face</h2>
-  <p>A Composite has no ports. It has a table of <strong>aliases</strong>, each pointing at the
-  Brain's port, a Member's port, or a fold. An alias must never source a Part.</p>
+  <p>A Composite has no ports. It has a table of <strong>aliases</strong>, each a public endpoint
+  with a direction, kind, type, and one or more bindings in <code>refs</code>. A binding names a
+  direct Brain or Member port, a nested Member Composite's public alias, or a fold. A value output
+  has exactly one binding; public inputs and event outputs may have several (fan-out or several
+  event sources). An alias must never bind a Part.</p>
 
   <pre><code>aliases:
   count    -> gaugeBrain.count
@@ -159,7 +164,7 @@ flowchart TB
     <tbody>
       <tr><td><strong>What it is</strong></td><td>a public name on a Composite</td><td>an edge between two endpoints</td></tr>
       <tr><td><strong>Scope</strong></td><td>the Composite's interface</td><td>data or event flow</td></tr>
-      <tr><td><strong>Sources</strong></td><td>Brain, Member, or fold</td><td>any declared endpoints</td></tr>
+      <tr><td><strong>Bindings</strong></td><td>Brain/Member port, nested public alias, or fold (never a Part)</td><td>any declared endpoints</td></tr>
       <tr><td><strong>Example</strong></td><td><code>display</code> → <code>gaugeBrain.display</code></td><td><code>gaugeBrain.level</code> → <code>gaugeSegment0.level</code></td></tr>
     </tbody>
   </table>
@@ -170,9 +175,9 @@ flowchart TB
 
   <h2 id="folds">Folds: declared aggregation</h2>
   <p>A normal value input accepts one producer, so <code>SUM(A1:A10)</code> is impossible. A fold
-  is the declared exception: a Composite may aggregate a set of <strong>Member</strong> outputs
-  with one operation — <code>sum</code>, <code>count</code>, <code>min</code>, <code>max</code>,
-  <code>collect</code>. It never selects a Part.</p>
+  is the declared exception: a Composite may aggregate a set of direct role-<strong>member</strong>
+  outputs with one operation — <code>sum</code>, <code>count</code>, <code>min</code>,
+  <code>max</code>, <code>collect</code>. It never selects a Part or the Brain.</p>
 
   <pre><code>fold total:
   operation: sum
@@ -197,10 +202,13 @@ flowchart TB
     </tbody>
   </table>
 
-  <p>When the Manager's Run becomes terminal, five effects commit in one generation: the Run status,
-  the host's vacancy, the cleared designation, the revoked grant, and the resulting output
-  unavailability. If the Manager dies, the Brain and the children remain; only the designation is
-  cleared.</p>
+  <p>Every Composite carries a monotonic <code>designationEpoch</code> (starting at 0), and the
+  grant records the epoch at which it was issued. When the Manager's Run becomes terminal, five
+  effects become observable in one generation: the Run status, the host's vacancy, the cleared
+  designation, the revoked grant, and the resulting output unavailability. The epoch increments.
+  A dispatch whose grant epoch differs from the current epoch is rejected; any membership removal
+  that invalidates listed membership clears the designation and grant and increments the epoch. If
+  the Manager dies, the Brain and the children remain; only the designation is cleared.</p>
 
   <h2 id="nesting">Nesting</h2>
   <p>The gauge is a Member of the dashboard. The dashboard sees the gauge's aliases

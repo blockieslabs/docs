@@ -12,7 +12,7 @@
 <main>
   <p class="crumb"><a href="index.html">Blockies</a> / Reference</p>
   <h1>Decision log</h1>
-  <p class="lede">Forty-seven decisions, each recording what was chosen and why. The log is
+  <p class="lede">Seventy-one decisions, each recording what was chosen and why. The log is
   append-only: a later decision supersedes an earlier one, it never rewrites it.</p>
 
   <p>Read a decision as: <em>what changed</em>, and <em>what would have gone wrong otherwise</em>.
@@ -339,6 +339,171 @@
     behavior; Parts render slices; Members are independent children. The Manager is a Run role, not
     the Brain. Gauge and Dashboard are patterns, not entity kinds.
     <a href="concepts/composites.html">Composites</a></p>
+  </div>
+
+  <h2>Model corrections</h2>
+
+  <div class="dec" id="d-048"><span class="id">D-048</span> <span class="badge">active</span>
+    <h3>Alias bindings are a list</h3>
+    <p>An alias declares public endpoint <code>refs</code>: exactly one binding for a value output,
+      one or more for inputs and event outputs. Bindings name a direct Brain/Member port, a nested
+      Member Composite's public alias, or a fold — never a Part.
+      <a href="concepts/composites.html">Composites</a></p>
+  </div>
+
+  <div class="dec" id="d-049"><span class="id">D-049</span> <span class="badge">active</span>
+    <h3>Composite definitions are a third definition kind</h3>
+    <p>Template origins need a pinned Composite definition with local nodes, aliases, folds, and
+      presentation, stored published or embedded like Blueprints and Process definitions.
+      <a href="concepts/ontology.html">Entities</a></p>
+  </div>
+
+  <div class="dec" id="d-050"><span class="id">D-050</span> <span class="badge">active</span>
+    <h3>Process definitions declare emitted event outputs</h3>
+    <p>The host contract gains <code>emits</code>, validated against the host Blueprint's event
+      outputs. <a href="concepts/processes.html">Processes</a></p>
+  </div>
+
+  <div class="dec" id="d-051"><span class="id">D-051</span> <span class="badge">active</span>
+    <h3>Placement scope is derived from membership</h3>
+    <p>Placement stores only transform and layer. Scope is the entity's direct Composite, or the
+      Frame. <a href="concepts/space.html">Space</a></p>
+  </div>
+
+  <div class="dec" id="d-052"><span class="id">D-052</span> <span class="badge">active</span>
+    <h3>Geometry is a closed rect descriptor</h3>
+    <p><code>{kind:"rect", width, height}</code> with positive dimensions, centred on the transform
+      origin and independent of the renderer. <a href="concepts/space.html">Space</a></p>
+  </div>
+
+  <div class="dec" id="d-053"><span class="id">D-053</span> <span class="badge">active</span>
+    <h3>Terminal runs keep their host; host deletion removes its runs</h3>
+    <p>A terminal Run is inactive, not detached from its host reference. Deleting a host removes all
+      runs it hosted in the same transaction. <a href="concepts/processes.html">Processes</a></p>
+  </div>
+
+  <div class="dec" id="d-054"><span class="id">D-054</span> <span class="badge">active</span>
+    <h3>Designation epoch is monotonic and carried by the grant</h3>
+    <p>The Composite holds <code>designationEpoch</code>; the Run grant carries the matching epoch
+      and member set. Stale epochs are rejected. <a href="concepts/composites.html">Composites</a></p>
+  </div>
+
+  <h2>Specification seams</h2>
+
+  <div class="dec" id="d-055"><span class="id">D-055</span> <span class="badge">active</span>
+    <h3>Value outputs must declare a producer</h3>
+    <p>Every value output declares <code>producer: compute | process</code>; no optional producer.
+      <a href="concepts/types.html">Blueprints</a></p>
+  </div>
+
+  <div class="dec" id="d-056"><span class="id">D-056</span> <span class="badge">active</span>
+    <h3>One Composite per entity</h3>
+    <p>Both Blockies and nested Composites are direct members of at most one Composite.
+      <a href="concepts/composites.html">Composites</a></p>
+  </div>
+
+  <div class="dec" id="d-057"><span class="id">D-057</span> <span class="badge">active</span>
+    <h3>Deterministic metering replaces wall-clock limits</h3>
+    <p>Process limits are <code>fuel</code>, <code>memory</code>, and <code>maxYields</code>. Fuel
+      exhaustion yields and resumes later; memory or consecutive-yield exhaustion fails the Run;
+      wall-clock guards never change the committed outcome.
+      <a href="concepts/processes.html">Processes</a></p>
+  </div>
+
+  <div class="dec" id="d-058"><span class="id">D-058</span> <span class="badge">active</span>
+    <h3>Display status and acknowledgement precedence</h3>
+    <p>Unacknowledged terminal Runs show <code>done</code>, <code>cancelled</code>, or
+      <code>error</code>; acknowledged or expired terminal Runs show nothing. Acknowledgement
+      applies only to terminal Runs. <a href="concepts/ontology.html">Entities</a></p>
+  </div>
+
+  <div class="dec" id="d-059"><span class="id">D-059</span> <span class="badge">active</span>
+    <h3>Stored authority records are a C-14 exception</h3>
+    <p><code>designationEpoch</code> and the materialised grant are stored authority state, not
+      projections. Epoch starts at 0; no grant without a designation naming that Run.
+      <a href="concepts/composites.html">Composites</a></p>
+  </div>
+
+  <div class="dec" id="d-060"><span class="id">D-060</span> <span class="badge">active</span>
+    <h3>Templates have no invocation parameters in 0.x</h3>
+    <p>Node initial config or Blueprint defaults only; conditional/repeated nodes and parameter
+      binding are deferred. <a href="concepts/composites.html">Composites</a></p>
+  </div>
+
+  <div class="dec" id="d-061"><span class="id">D-061</span> <span class="badge">active</span>
+    <h3>Cancellation is not a step outcome</h3>
+    <p>Step outcomes are <code>succeeded</code> or <code>failed</code>. <code>cancelled</code> is
+      reachable only through <code>cancelling</code>.
+      <a href="concepts/processes.html">Processes</a></p>
+  </div>
+
+  <div class="dec" id="d-062"><span class="id">D-062</span> <span class="badge">active</span>
+    <h3>Repair is explicit and deterministic</h3>
+    <p>Alias/fold breakage rejects by default; an explicit operation repair deletes affected aliases
+      and missing explicit-fold entries. Load-time repair remains dangling designation only.
+      <a href="concepts/composites.html">Composites</a></p>
+  </div>
+
+  <div class="dec" id="d-063"><span class="id">D-063</span> <span class="badge">active</span>
+    <h3>Event phase and process-phase emissions are bounded and routed</h3>
+    <p>The event phase drains FIFO under a delivery budget; exhaustion aborts. Process-phase
+      emissions to claimed inputs may schedule inboxes; reducer deliveries wait for the next
+      transaction. <a href="concepts/runtime.html">Runtime</a></p>
+  </div>
+
+  <div class="dec" id="d-064"><span class="id">D-064</span> <span class="badge">active</span>
+    <h3>Scheduler order and budgets live in a runtime snapshot</h3>
+    <p>Ready Runs order by <code>(readyGeneration, runId)</code>; ready set, budgets, pending
+      events, and yield counters live outside the World document.
+      <a href="concepts/processes.html">Processes</a></p>
+  </div>
+
+  <div class="dec" id="d-065"><span class="id">D-065</span> <span class="badge">active</span>
+    <h3><code>stalled</code> is computation status, <code>blocked</code> is Run display</h3>
+    <p>Computation/projection state formerly called blocked is renamed stalled; blocked means a Run
+      waiting on a human reason. <a href="concepts/runtime.html">Runtime</a></p>
+  </div>
+
+  <div class="dec" id="d-066"><span class="id">D-066</span> <span class="badge">active</span>
+    <h3>Version wording is 0.x</h3>
+    <p>Draft specifications refer to protocol 0.x rather than 0.1.
+      <a href="concepts/schema.html">The document</a></p>
+  </div>
+
+  <h2>Protocol specifications</h2>
+
+  <div class="dec" id="d-067"><span class="id">D-067</span> <span class="badge">active</span>
+    <h3>Authority scopes for multi-entity operations</h3>
+    <p>Every entity whose stored record changes needs the matching grant at the boundary; adopting
+      an entity needs mutate on it and the Composite; run applies to the host Blockie or World, not
+      a Run id. <a href="concepts/relationships.html">Relationships</a></p>
+  </div>
+
+  <div class="dec" id="d-068"><span class="id">D-068</span> <span class="badge">active</span>
+    <h3>Idempotency is declared on the step</h3>
+    <p><code>ProcessDefinition.step.idempotent</code> defaults true; false forbids resuming after an
+      interrupted execution and recovery fails by policy.
+      <a href="concepts/processes.html">Processes</a></p>
+  </div>
+
+  <div class="dec" id="d-069"><span class="id">D-069</span> <span class="badge">active</span>
+    <h3>Definition resolution, duplicates, and protocol versioning</h3>
+    <p>References resolve by id, version, and digest; unresolved/ambiguous/mismatched reject.
+      Readers reject unsupported protocol patterns and closed-schema unknown fields.
+      <a href="concepts/schema.html">The document</a></p>
+  </div>
+
+  <div class="dec" id="d-070"><span class="id">D-070</span> <span class="badge">active</span>
+    <h3>Canonical encoding is RFC 8785 plus BTS normalisation</h3>
+    <p>Canonical bytes are JCS over type-normalised values; definition digests omit the definition's
+      own digest field. <a href="glossary.html#digest">Glossary</a></p>
+  </div>
+
+  <div class="dec" id="d-071"><span class="id">D-071</span> <span class="badge">active</span>
+    <h3>Effects are declared in Process definitions with typed completion envelopes</h3>
+    <p><code>ProcessDefinition.effects</code> declares request/result/completionPort; steps request
+      effects; the host executes after commit and returns a typed envelope event in a later
+      transaction. <a href="concepts/runtime.html">Runtime</a></p>
   </div>
 
   <h2>Validation</h2>

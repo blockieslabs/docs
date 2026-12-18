@@ -69,7 +69,7 @@ flowchart TB
   <div class="card">
     <h3>gauge@1 — the brain</h3>
     <pre><code>blueprint gauge@1
-  appearance: gauge-frame-2d + renderer/gauge
+  appearance: geometry {kind:"rect", width:3, height:1} + renderer/gauge
 
   state:  {}                          // compute-only
   config: { min: 0, max: 100, unit: "%", segments: 2 }
@@ -87,7 +87,7 @@ flowchart TB
   <div class="card">
     <h3>gauge-segment@1 — a part</h3>
     <pre><code>blueprint gauge-segment@1
-  appearance: gauge-segment-2d + renderer/segment
+  appearance: geometry {kind:"rect", width:1, height:1} + renderer/segment
 
   state:  {}                          // compute-only
   config: { index: integer, segments: integer }
@@ -164,6 +164,7 @@ flowchart TB
     claims:    [ on_tick ]
     reads:     [ count ]
     publishes: [ status ]
+    emits:     [ ]
 
   step(state, config, reads, inbox, grant):
     if inbox is not empty:
@@ -180,7 +181,7 @@ flowchart TB
   <div class="card">
     <h3>button@1</h3>
     <pre><code>blueprint button@1
-  appearance: rounded-rect-2d + renderer/button
+  appearance: geometry {kind:"rect", width:1, height:1} + renderer/button
   state:  { pressed: boolean }   initial { pressed: false }
   config: { label: string }      defaults { label: "Press" }
 
@@ -201,7 +202,7 @@ flowchart TB
   <div class="card">
     <h3>counter@1</h3>
     <pre><code>blueprint counter@1
-  appearance: rounded-rect-2d + renderer/counter
+  appearance: geometry {kind:"rect", width:1, height:1} + renderer/counter
   state:  { count: integer }    initial { count: 0 }
   config: { step: integer }     defaults { step: 1 }
 

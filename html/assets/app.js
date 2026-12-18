@@ -17,6 +17,22 @@ const NAV = [
       ["concepts/schema.html", "The document"],
       ["concepts/trace.html", "One click, row by row"],
       ["concepts/trace-run.html", "The manager's tick"],
+      ["concepts/runtime-visual.html", "Runtime, visualized"],
+      ["concepts/crew.html", "The crew (aliases)"],
+      ["concepts/auction.html", "A complex case: the auction"],
+    ],
+  },
+  {
+    group: "Foundations",
+    items: [
+      ["foundations/index.html", "The argument, unpacked"],
+      ["foundations/formal-systems.html", "Formal systems"],
+      ["foundations/propositions.html", "Propositions as types"],
+      ["foundations/dependent-types.html", "Dependent types"],
+      ["foundations/proof-assistants.html", "Proof assistants"],
+      ["foundations/constraints.html", "Constraints buy knowledge"],
+      ["foundations/blockies.html", "Lessons for Blockies"],
+      ["foundations/glossary.html", "Foundations glossary"],
     ],
   },
   {

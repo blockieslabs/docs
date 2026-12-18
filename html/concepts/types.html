@@ -43,7 +43,7 @@ flowchart TB
     <tbody>
       <tr><td><strong>Blueprint</strong></td><td>The immutable, digest-pinned plan for a Blockie</td><td><code>counter@1</code></td></tr>
       <tr><td><strong>value type</strong></td><td>The shape of one value: primitive, record, array, union</td><td><code>{ count: integer }</code></td></tr>
-      <tr><td><strong>appearance</strong></td><td>The visual part of a Blueprint: a geometry tag and a renderer package</td><td><code>rounded-rect-2d</code> + <code>renderer/counter</code></td></tr>
+      <tr><td><strong>appearance</strong></td><td>The visual part of a Blueprint: a renderer-independent geometry descriptor and a renderer package</td><td><code>{kind:"rect", width:2, height:1}</code> + <code>renderer/counter</code></td></tr>
     </tbody>
   </table>
 
@@ -171,7 +171,7 @@ flowchart LR
   <h3 id="gauge-blueprints">One Composite, three Blueprints</h3>
   <p>The gauge is a Composite, but its Brain and each Part are Blockies with their own Blueprints.
   The Composite itself has no Blueprint. That is the correction to the old model: a multi-cell
-  widget is not a single Type with a bigger appearance.</p>
+  widget is not a single Blueprint with a bigger appearance.</p>
 
   <pre><code>gauge@1          the Brain: state {}, config {min, max, unit, segments}
                  ports: count in, level out, display out
@@ -222,7 +222,7 @@ flowchart TB
       <tr><td><strong>When</strong></td><td>value phase, when inputs are dirty</td><td>process phase, when the Run steps</td></tr>
       <tr><td><strong>Availability</strong></td><td>whenever its inputs are available</td><td>only while a Run is attached (C-32)</td></tr>
       <tr><td><strong>Can wait?</strong></td><td>no</td><td>yes, through wait conditions</td></tr>
-      <tr><td><strong>Can call outside?</strong></td><td>no</td><td>yes, through effects after commit</td></tr>
+      <tr><td><strong>Can call outside?</strong></td><td>no</td><td>yes, through declared effects executed after commit (BFX draft)</td></tr>
       <tr><td><strong>Writes</strong></td><td>nothing; returns output values</td><td>its own Run state; publishes outputs</td></tr>
       <tr><td><strong>Counter example</strong></td><td><code>count = state.count</code></td><td>a status that depends on an external service</td></tr>
       <tr><td><strong>Gauge example</strong></td><td><code>gaugeBrain.level</code> and <code>display</code></td><td><code>managerBlockie.status</code></td></tr>
@@ -262,8 +262,9 @@ flowchart TB
   a state that is about to change.</p>
 
   <h3>What a reducer looks like</h3>
-  <p>A reducer handles one event and returns the complete next state. It may also emit events,
-  request effects, or dispatch to a member, but it cannot wait and it cannot call outside.</p>
+  <p>A reducer handles one event and returns the complete next state and optional emitted events.
+  It cannot wait, call outside, request effects (BFX effects are requested by steps), or dispatch
+  to a member (dispatch belongs only to a manager Run).</p>
 
   <pre><code>reduce(state, config, event):
   on increment:
@@ -288,7 +289,7 @@ flowchart TB
     unavailable when no Run is attached, and pays identity and scheduling for a formatting
     function.</li>
     <li><strong>Treating a process port as having a default.</strong> A process port with no
-    attached Run is unavailable. Consumers are blocked; they never see a default or a stale
+    attached Run is unavailable. Consumers are stalled; they never see a default or a stale
     value (C-32).</li>
     <li><strong>Treating the gauge as one Blockie.</strong> The gauge is a Composite of three
     Blockies. Its Brain and Parts have separate Blueprints, and the Composite itself has no
@@ -298,12 +299,13 @@ flowchart TB
   <h2 id="rules">The rules, in one place</h2>
   <ul>
     <li><strong>C-3.</strong> A Composite is a multi-cell widget: exactly one Brain Blockie, zero
-    or more Part Blockies, zero or more Members. It has no Blueprint and no ports; the Brain
-    provides the behavior.</li>
-    <li><strong>C-33.</strong> A Blueprint declares an appearance, state and config schemas with
-    initial values, ports, and optional compute and reduce logic.</li>
-    <li><strong>C-34.</strong> Every port declares direction, kind, and a value type. A value output
-    may declare <code>producer: compute | process</code>. An event input may declare
+    or more Part Blockies, zero or more Members, and at least one child other than its Brain. It
+    has no Blueprint and no ports; the Brain provides the behavior.</li>
+    <li><strong>C-33.</strong> A Blueprint declares an appearance (a renderer-independent
+    <code>{kind:"rect", width, height}</code> geometry descriptor plus a renderer package), state
+    and config schemas with initial values, ports, and optional compute and reduce logic.</li>
+    <li><strong>C-34.</strong> Every port declares direction, kind, and a value type. Every value
+    output must declare <code>producer: compute | process</code>. An event input may declare
     <code>claimable: true</code>.</li>
     <li><strong>C-35.</strong> A Blockie has at most one effective producer per value output, and
     never exposes a port its Blueprint does not declare.</li>
@@ -335,7 +337,7 @@ flowchart TB
     </details>
     <details>
       <summary>A <code>process</code> port has no attached Run. What does a consumer read?</summary>
-      <p>Nothing. The port is unavailable, and the consumer is blocked. It never falls back to a
+      <p>Nothing. The port is unavailable, and the consumer is stalled. It never falls back to a
       default or the last value (C-32).</p>
     </details>
     <details>

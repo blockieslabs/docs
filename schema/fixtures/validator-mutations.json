@@ -1,0 +1,371 @@
+{
+  "document_vectors": [
+    {
+      "id": "VAL-001",
+      "description": "A placement key that is not in blockies or composites",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "set", "path": ["placements", "ghost"], "value": { "transform": { "translate": [0, 0], "scale": 1 } } }
+      ]
+    },
+    {
+      "id": "VAL-002",
+      "description": "An alias whose binding is not a direct child",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "set", "path": ["composites", "C", "aliases", 1, "refs"], "value": [{ "blockie": "lamp", "port": "shown" }] }
+      ]
+    },
+    {
+      "id": "VAL-003",
+      "description": "run.host naming a missing Blockie",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "set", "path": ["runs", "R1", "host"], "value": "ghost" }
+      ]
+    },
+    {
+      "id": "VAL-004",
+      "description": "A manager run whose host is not a direct Brain/Member",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "set", "path": ["blockies", "outsider"], "value": { "id": "outsider", "blueprint": { "id": "org.example.computer", "version": "1.0.0", "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" }, "config": {}, "state": {} } },
+        { "op": "set", "path": ["runs", "R2"], "value": { "id": "R2", "host": "outsider", "definition": { "id": "org.example.press", "version": "1.0.0", "digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd" }, "status": "waiting", "wait": { "reason": "inbox" }, "ack": "unacknowledged", "state": false, "inbox": [] } },
+        { "op": "set", "path": ["composites", "C", "manager"], "value": { "run": "R2" } }
+      ]
+    },
+    {
+      "id": "VAL-005",
+      "description": "A manager run that is not occupied",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "set", "path": ["runs", "R1", "status"], "value": "succeeded" },
+        { "op": "remove", "path": ["runs", "R1", "wait"] }
+      ]
+    },
+    {
+      "id": "VAL-006",
+      "description": "An alias naming a port the child Blueprint does not declare",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "set", "path": ["composites", "C", "aliases", 1, "refs"], "value": [{ "blockie": "computerM", "port": "ghost" }] }
+      ]
+    },
+    {
+      "id": "VAL-007",
+      "description": "A connection whose from endpoint is an input",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "set", "path": ["connections", 0, "from"], "value": { "blockie": "lamp", "port": "lit" } },
+        { "op": "set", "path": ["connections", 0, "to"], "value": { "blockie": "computerM", "port": "on_press" } }
+      ]
+    },
+    {
+      "id": "VAL-008",
+      "description": "A connection whose endpoints differ in kind or fail assignability",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "set", "path": ["connections", 0, "to"], "value": { "blockie": "computerM", "port": "on_press" } }
+      ]
+    },
+    {
+      "id": "VAL-009",
+      "description": "Two aliases with the same id",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "append", "path": ["composites", "C", "aliases"], "value": { "id": "press", "direction": "in", "kind": "event", "type": { "kind": "record", "properties": {}, "additional_properties": false }, "refs": [{ "blockie": "computerM", "port": "on_press" }] } }
+      ]
+    },
+    {
+      "id": "VAL-010",
+      "description": "A fold selecting a Member without the declared port",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "set", "path": ["composites", "C", "members", 0, "role"], "value": "member" },
+        { "op": "set", "path": ["composites", "C", "folds"], "value": [{ "id": "f1", "op": "sum", "select": { "kind": "members", "members": [{ "blockie": "pixelA" }] }, "port": "missing", "resultType": { "kind": "primitive", "name": "integer" } }] }
+      ]
+    },
+    {
+      "id": "VAL-011",
+      "description": "A Blockie whose Blueprint is unresolvable or digest-mismatched",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "set", "path": ["blockies", "pixelA", "blueprint", "digest"], "value": "sha256:7777777777777777777777777777777777777777777777777777777777777777" }
+      ]
+    },
+    {
+      "id": "VAL-012",
+      "description": "A membership cycle",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "set", "path": ["composites", "C2"], "value": { "id": "C2", "origin": { "kind": "grouping" }, "designationEpoch": 0, "members": [{ "entity": { "blockie": "lamp" }, "role": "brain", "provenance": "grouping" }, { "entity": { "composite": "C" }, "role": "member", "provenance": "grouping" }], "aliases": [], "folds": [] } },
+        { "op": "append", "path": ["composites", "C", "members"], "value": { "entity": { "composite": "C2" }, "role": "member", "provenance": "grouping" } }
+      ]
+    },
+    {
+      "id": "VAL-013",
+      "description": "A connection addressing a child port from outside its Composite",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "set", "path": ["connections", 0, "from"], "value": { "blockie": "computerM", "port": "result" } }
+      ]
+    },
+    {
+      "id": "VAL-014",
+      "description": "A run whose host.claims names a port the Blueprint does not mark claimable",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "set", "path": ["definitions", "embedded", "processes", 0, "host", "claims"], "value": ["on_pulse"] }
+      ]
+    },
+    {
+      "id": "VAL-015",
+      "description": "A run whose host.publishes names a port not marked producer: process",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "set", "path": ["definitions", "embedded", "processes", 0, "host", "publishes"], "value": ["on_pulse"] }
+      ]
+    },
+    {
+      "id": "VAL-016",
+      "description": "A dispatch target outside grant.memberSet, or a Part",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "set", "path": ["runs", "R1", "grant", "memberSet"], "value": [{ "blockie": "pixelA" }] }
+      ]
+    },
+    {
+      "id": "VAL-017",
+      "description": "presentation.body naming something that is not a direct child",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "set", "path": ["composites", "C", "presentation"], "value": { "label": "Bad", "body": { "blockie": "lamp" } } }
+      ]
+    },
+    {
+      "id": "VAL-018",
+      "description": "presentation.renderer resolving to a Blueprint instead of a renderer package",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "set", "path": ["composites", "C", "presentation"], "value": { "label": "Bad", "renderer": { "id": "org.example.pixel", "version": "1.0.0", "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" } } }
+      ]
+    },
+    {
+      "id": "VAL-019",
+      "description": "A grant whose scope names a child port from outside its Composite",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "set", "path": ["policy"], "value": { "roles": [{ "id": "audience", "grants": [{ "verb": "read", "scope": { "endpoints": [{ "blockie": "computerM", "port": "result" }] } }] }] } }
+      ]
+    },
+    {
+      "id": "VAL-020",
+      "description": "Two roles with the same id",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "set", "path": ["policy"], "value": { "roles": [{ "id": "a", "grants": [] }, { "id": "a", "grants": [] }] } }
+      ]
+    },
+    {
+      "id": "VAL-021",
+      "description": "A grant scope combining two forms",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "set", "path": ["policy"], "value": { "roles": [{ "id": "a", "grants": [{ "verb": "read", "scope": { "world": true, "entities": [{ "blockie": "lamp" }] } }] }] } }
+      ]
+    },
+    {
+      "id": "VAL-022",
+      "description": "A Composite with no role brain member",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "remove", "path": ["composites", "C", "members", 2] }
+      ]
+    },
+    {
+      "id": "VAL-023",
+      "description": "A Composite with two role brain members",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "append", "path": ["composites", "C", "members"], "value": { "entity": { "blockie": "lamp" }, "role": "brain", "provenance": "grouping" } }
+      ]
+    },
+    {
+      "id": "VAL-024",
+      "description": "A role brain member whose entity is a Composite",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "set", "path": ["composites", "C2"], "value": { "id": "C2", "origin": { "kind": "grouping" }, "designationEpoch": 0, "members": [{ "entity": { "composite": "C" }, "role": "brain", "provenance": "grouping" }, { "entity": { "blockie": "lamp" }, "role": "member", "provenance": "grouping" }], "aliases": [], "folds": [] } }
+      ]
+    },
+    {
+      "id": "VAL-025",
+      "description": "A role part member whose entity is a Composite",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "set", "path": ["composites", "C2"], "value": { "id": "C2", "origin": { "kind": "grouping" }, "designationEpoch": 0, "members": [{ "entity": { "blockie": "lamp" }, "role": "brain", "provenance": "grouping" }, { "entity": { "composite": "C" }, "role": "part", "provenance": "grouping" }], "aliases": [], "folds": [] } }
+      ]
+    },
+    {
+      "id": "VAL-026",
+      "description": "A role part Blockie hosting an active Run",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "set", "path": ["runs", "R1", "host"], "value": "pixelA" }
+      ]
+    },
+    {
+      "id": "VAL-027",
+      "description": "An alias, fold, or dispatch target naming a Part",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "append", "path": ["definitions", "embedded", "blueprints", 0, "ports"], "value": { "id": "out", "direction": "out", "kind": "value", "type": { "kind": "primitive", "name": "boolean" }, "producer": "compute" } },
+        { "op": "set", "path": ["composites", "C", "aliases", 1, "refs"], "value": [{ "blockie": "pixelA", "port": "out" }] }
+      ]
+    },
+    {
+      "id": "VAL-028",
+      "description": "A Composite with a Brain and no other child",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "set", "path": ["composites", "C", "members"], "value": [{ "entity": { "blockie": "computerM" }, "role": "brain", "provenance": "grouping" }] }
+      ]
+    },
+    {
+      "id": "VAL-029",
+      "description": "host.emits naming a non-event port or undeclared port",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "set", "path": ["definitions", "embedded", "processes", 0, "host", "emits"], "value": ["result"] }
+      ]
+    },
+    {
+      "id": "VAL-030",
+      "description": "A run grant whose epoch differs from the Composite designationEpoch",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "set", "path": ["runs", "R1", "grant", "epoch"], "value": 2 }
+      ]
+    },
+    {
+      "id": "VAL-031",
+      "description": "A template-origin Composite whose membership changed without a fork",
+      "base": "examples/template-origin.json",
+      "operations": [
+        { "op": "set", "path": ["blockies", "TplExtra"], "value": { "id": "TplExtra", "blueprint": { "id": "org.example.tpl.segment", "version": "1.0.0", "digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444" }, "config": { "index": 1 }, "state": {} } },
+        { "op": "append", "path": ["composites", "TplGauge", "members"], "value": { "entity": { "blockie": "TplExtra" }, "role": "part", "provenance": { "template": "part0" } } }
+      ]
+    },
+    {
+      "id": "VAL-032",
+      "description": "An alias binding whose target port kind does not match the alias kind",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "set", "path": ["composites", "C", "aliases", 1, "refs"], "value": [{ "blockie": "computerM", "port": "on_pulse" }] }
+      ]
+    },
+    {
+      "id": "VAL-033",
+      "description": "A fold selecting the Brain",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "set", "path": ["composites", "C", "folds"], "value": [{ "id": "f1", "op": "sum", "select": { "kind": "members", "members": [{ "blockie": "computerM" }] }, "port": "result", "resultType": { "kind": "primitive", "name": "integer" } }] }
+      ]
+    },
+    {
+      "id": "VAL-034",
+      "description": "Duplicate local node ids in a Composite definition",
+      "base": "examples/template-gauge.json",
+      "operations": [
+        { "op": "append", "path": ["definitions", "embedded", "composites", 0, "nodes"], "value": { "id": "brain", "role": "member", "blueprint": { "id": "org.example.tpl.segment", "version": "1.0.0", "digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444" } } }
+      ]
+    },
+    {
+      "id": "VAL-035",
+      "description": "A Composite definition alias sourcing a non-existent node",
+      "base": "examples/template-gauge.json",
+      "operations": [
+        { "op": "set", "path": ["definitions", "embedded", "composites", 0, "aliases", 0, "refs", 0, "node"], "value": "ghost" }
+      ]
+    },
+    {
+      "id": "VAL-036",
+      "description": "A template-origin Composite with provenance not matching its pinned definition",
+      "base": "examples/template-origin.json",
+      "operations": [
+        { "op": "set", "path": ["composites", "TplGauge", "members", 1, "provenance"], "value": { "template": "wrong" } }
+      ]
+    },
+    {
+      "id": "VAL-037",
+      "description": "A Run holding a grant without a designation naming that Run",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "remove", "path": ["composites", "C", "manager"] }
+      ]
+    },
+    {
+      "id": "VAL-038",
+      "description": "A membership removal that breaks an alias without explicit repair",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "remove", "path": ["composites", "C", "members", 0] },
+        { "op": "set", "path": ["composites", "C", "aliases", 1, "refs"], "value": [{ "blockie": "pixelA", "port": "result" }] }
+      ]
+    },
+    {
+      "id": "VAL-039",
+      "description": "An effect completionPort not claimable or not in host.claims",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "set", "path": ["definitions", "embedded", "processes", 0, "effects"], "value": { "authorize": { "request": { "kind": "primitive", "name": "string" }, "result": { "kind": "primitive", "name": "boolean" }, "completionPort": "on_pulse" } } }
+      ]
+    },
+    {
+      "id": "VAL-040",
+      "description": "A duplicate-ambiguous definition reference",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "append", "path": ["definitions", "embedded", "blueprints"], "value": { "id": "org.example.pixel", "version": "1.0.0", "digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777", "appearance": { "geometry": { "kind": "rect", "width": 1, "height": 1 }, "renderer": { "id": "org.example.render.pixel", "version": "1.0.0", "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111" } }, "state": { "type": { "kind": "record", "properties": {}, "additional_properties": false }, "initial": {} }, "config": { "type": { "kind": "record", "properties": {}, "additional_properties": false }, "defaults": {} }, "ports": [] } }
+      ]
+    },
+    {
+      "id": "VAL-042",
+      "description": "A value-dependency cycle through a connection",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "append", "path": ["connections"], "value": { "id": "c_cycle", "from": { "blockie": "lamp", "port": "shown" }, "to": { "blockie": "lamp", "port": "lit" } } }
+      ]
+    },
+    {
+      "id": "VAL-043",
+      "description": "A fold whose explicit resultType does not match its derived result type",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "append", "path": ["definitions", "embedded", "blueprints", 0, "ports"], "value": { "id": "out", "direction": "out", "kind": "value", "type": { "kind": "primitive", "name": "integer" }, "producer": "compute" } },
+        { "op": "set", "path": ["composites", "C", "members", 0, "role"], "value": "member" },
+        { "op": "set", "path": ["composites", "C", "folds"], "value": [{ "id": "f1", "op": "sum", "select": { "kind": "members", "members": [{ "blockie": "pixelA" }] }, "port": "out", "resultType": { "kind": "primitive", "name": "string" } }] }
+      ]
+    }
+  ],
+  "command_vectors": [
+    {
+      "id": "VAL-041",
+      "description": "A multi-entity command missing a required grant on one affected entity",
+      "base": "examples/trace-a.json",
+      "operations": [
+        { "op": "set", "path": ["policy"], "value": { "roles": [{ "id": "agent", "grants": [{ "verb": "mutate", "scope": { "entities": [{ "blockie": "lamp" }] } }] }] } }
+      ],
+      "roles": ["agent"],
+      "command": {
+        "id": "cmd-1",
+        "operation": "connect",
+        "origin": "agent",
+        "args": {
+          "from": { "blockie": "lamp", "port": "shown" },
+          "to": { "blockie": "computerM", "port": "on_press" }
+        }
+      }
+    }
+  ]
+}

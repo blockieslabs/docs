@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The crew: A0–A6 by role · Blockies</title>
+<link rel="stylesheet" href="../assets/site.css">
+<script>try{var t=localStorage.getItem("blockies-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-root="..">
+<div id="nav"></div>
+<main>
+  <p class="crumb"><a href="../index.html">Blockies</a> / Concepts</p>
+  <h1 id="crew">The crew: A0–A6 by role</h1>
+  <p class="lede">The architecture has seven levels. The canonical names are A0–A6; the aliases
+  below are a memory aid. Each role answers one question, so you can place a layer before you
+  remember its number.</p>
+
+  <div class="callout warn">
+    <span class="label">Aliases, not renames</span>
+    <p>The specifications, schema, and code keep the canonical names: <code>A0</code>–<code>A6</code>,
+    Blueprint, Composite, Run, Blockie. The crew names are for conversation, diagrams, and
+    onboarding. If an alias ever causes confusion, drop it; the table is not a new ontology.</p>
+  </div>
+
+  <h2 id="at-a-glance">The crew at a glance</h2>
+  <p>Read the stack from the outside in: the Players act, the Window shows, the Painter draws, the
+  Stage Manager schedules, the Hands execute, the Referee checks, and the Rulebook says what is
+  legal.</p>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart TB
+  PL["The Players<br/>A6 · Operators<br/>who acts?"]
+  W["The Window<br/>A5 · Clients<br/>what do you see and touch?"]
+  P["The Painter<br/>A4 · Presentation<br/>what does it look like?"]
+  S["The Stage Manager<br/>A3 · Host and Session<br/>when, and who may act?"]
+  H["The Hands<br/>A2 · Adapters<br/>what gets done?"]
+  R["The Referee<br/>A1 · Core<br/>what commits?"]
+  B["The Rulebook<br/>A0 · Protocol<br/>what is legal?"]
+  PL -->|"uses"| W
+  W -->|"uses"| P
+  P -->|"uses"| S
+  S -->|"uses"| H
+  H -->|"uses"| R
+  R -->|"uses"| B
+  </script></div>
+
+  <table>
+    <thead><tr><th>Alias</th><th>Level</th><th>Canonical name</th><th>Question it answers</th><th>One-line job</th></tr></thead>
+    <tbody>
+      <tr><td><strong>The Rulebook</strong></td><td>A0</td><td>Protocol</td><td>What is legal?</td><td>Ontology, schemas, BTS types, conformance fixtures.</td></tr>
+      <tr><td><strong>The Referee</strong></td><td>A1</td><td>Core</td><td>What commits?</td><td>Validate, stage, run the transaction engine, commit a generation.</td></tr>
+      <tr><td><strong>The Hands</strong></td><td>A2</td><td>Adapters</td><td>What gets done?</td><td>Execute bounded steps, effects, and simulation behind narrow contracts.</td></tr>
+      <tr><td><strong>The Stage Manager</strong></td><td>A3</td><td>Host and Session</td><td>When, and who may act?</td><td>Schedule transactions, own sessions/views/grants, persist, publish.</td></tr>
+      <tr><td><strong>The Painter</strong></td><td>A4</td><td>Presentation</td><td>What does it look like?</td><td>Render committed generations; layout, LOD, animation.</td></tr>
+      <tr><td><strong>The Window</strong></td><td>A5</td><td>Clients</td><td>What do you see and touch?</td><td>CLI, TUI, web, native, mobile. Send commands, display generations.</td></tr>
+      <tr><td><strong>The Players</strong></td><td>A6</td><td>Operators</td><td>Who acts?</td><td>Humans, agents, automation, and package sources.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout good">
+    <span class="label">The one-line model</span>
+    <p>The Players act through the Window; the Stage Manager decides when a Turn starts; the
+    Referee decides what commits; the Hands do the outside work; the Painter draws; the Window
+    shows.</p>
+  </div>
+
+  <h2 id="concepts">The concept aliases</h2>
+  <p>The same trick works for the main nouns. These are the aliases used in the story below; the
+  canonical name is still the one to use in specs and code.</p>
+
+  <table>
+    <thead><tr><th>Alias</th><th>Canonical name</th><th>What it is</th></tr></thead>
+    <tbody>
+      <tr><td><strong>The Board</strong></td><td>World</td><td>The shared document and space where everything lives.</td></tr>
+      <tr><td><strong>The Grid</strong></td><td>Frame</td><td>The root coordinate space.</td></tr>
+      <tr><td><strong>A Piece</strong></td><td>Blockie</td><td>One persistent visual cell: identity, one Blueprint, config, state, ports.</td></tr>
+      <tr><td><strong>A Piece Card</strong></td><td>Blueprint</td><td>The immutable plan: appearance, schemas, ports, optional logic.</td></tr>
+      <tr><td><strong>A Squad</strong></td><td>Composite</td><td>A multi-cell widget with one Brain, zero or more Parts, zero or more Members.</td></tr>
+      <tr><td><strong>A Job</strong></td><td>Run</td><td>A long-lived, pausable activity hosted by one Piece.</td></tr>
+      <tr><td><strong>A Job Card</strong></td><td>Process definition</td><td>The immutable plan for a Job: state type, host contract, step, waits, limits.</td></tr>
+      <tr><td><strong>A Turn</strong></td><td>Transaction</td><td>One atomic unit of change: commit completely or change nothing.</td></tr>
+      <tr><td><strong>A Snapshot</strong></td><td>Committed generation</td><td>The state everyone sees after a Turn commits.</td></tr>
+      <tr><td><strong>A Responder</strong></td><td>Reducer</td><td>An event handler that changes a Piece’s own state.</td></tr>
+      <tr><td><strong>A Calculator</strong></td><td>Compute</td><td>A pure function that derives outputs from state, config, and inputs.</td></tr>
+      <tr><td><strong>An Errand</strong></td><td>Effect</td><td>An authorised external operation after commit, returning later as an event (BFX draft).</td></tr>
+      <tr><td><strong>A Lens</strong></td><td>View</td><td>A filtered, granted perspective over one Board.</td></tr>
+      <tr><td><strong>A Badge</strong></td><td>Grant</td><td>A policy grant is a verb (<code>deliver</code>, <code>read</code>, <code>mutate</code>, <code>run</code>) plus a scope. A Captain's Badge is the dispatch grant: <code>composite</code>, <code>epoch</code>, and <code>memberSet</code>.</td></tr>
+      <tr><td><strong>A Captain</strong></td><td>Manager</td><td>A Job holding <code>composite.dispatch</code> over a Squad.</td></tr>
+      <tr><td><strong>A Socket</strong></td><td>Port</td><td>A typed value or event input/output.</td></tr>
+      <tr><td><strong>A Wire</strong></td><td>Connection</td><td>A link from an output Socket to an input Socket.</td></tr>
+      <tr><td><strong>A Spot</strong></td><td>Placement</td><td>Where a Piece sits on the Grid. Optional.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="turn">One Turn, in both vocabularies</h2>
+  <p>A button press is a good first story because it has no Job and no Errand. The Players act,
+  the Referee checks, the Responders and Calculators do the work, and the Painter draws the
+  Snapshot.</p>
+
+  <div class="mermaid"><script type="text/plain">
+sequenceDiagram
+  participant P as Player
+  participant W as Window
+  participant S as Stage Manager
+  participant F as Referee
+  participant R as Responder
+  participant C as Calculator
+  participant A as Painter
+  P->>W: press
+  W->>S: command
+  S->>F: start Turn
+  F->>R: deliver event
+  R-->>F: new Piece state
+  F->>C: derive outputs
+  C-->>F: outputs
+  F-->>S: Snapshot
+  S->>A: publish
+  A-->>W: draw
+  W-->>P: show
+  </script></div>
+
+  <table>
+    <thead><tr><th>In the story</th><th>Canonical name</th></tr></thead>
+    <tbody>
+      <tr><td>Player</td><td>A6 operator</td></tr>
+      <tr><td>Window</td><td>A5 client</td></tr>
+      <tr><td>Stage Manager</td><td>A3 host</td></tr>
+      <tr><td>Referee</td><td>A1 core</td></tr>
+      <tr><td>Responder</td><td>Reducer</td></tr>
+      <tr><td>Calculator</td><td>Compute</td></tr>
+      <tr><td>Painter</td><td>A4 renderer</td></tr>
+      <tr><td>Turn</td><td>Transaction</td></tr>
+      <tr><td>Snapshot</td><td>Committed generation</td></tr>
+      <tr><td>Piece</td><td>Blockie</td></tr>
+    </tbody>
+  </table>
+
+  <h3 id="jobs">Where Jobs and Errands fit</h3>
+  <p>If a Piece hosts a Job, the Stage Manager wakes it during the process phase. The Hands
+  execute one bounded step; the Referee validates and commits. Under the BFX draft the Job may
+  request an Errand through the Hands (after commit), and the result comes back as a typed event
+  in a later Turn.</p>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart LR
+  S["The Stage Manager<br/>wakes the Job"] -->|"starts a step for"| H["The Hands<br/>bounded step"]
+  H -->|"returns the result to"| F["The Referee<br/>validate and commit"]
+  F -->|"hands the Snapshot to"| S
+  H -->|"sends an Errand to"| X["external world"]
+  X -->|"sends a result event to"| S
+  </script></div>
+
+  <h2 id="guardrails">Guardrails</h2>
+  <ul>
+    <li><strong>Use aliases for conversation, not for contracts.</strong> Specs, schema, code, IDs,
+    and decisions keep the canonical names.</li>
+    <li><strong>Do not let the alias imply a power.</strong> The Painter cannot write state. The
+    Window cannot decide. The Players cannot bypass the Referee. The Hands cannot write World
+    state.</li>
+    <li><strong>Keep the mapping visible.</strong> A table like the one above is enough; do not
+    create a second ontology.</li>
+    <li><strong>Drop an alias if it misleads.</strong> The goal is memory, not branding.</li>
+  </ul>
+
+  <div class="callout">
+    <span class="label">The rule of thumb</span>
+    <p>If you can answer the role’s question, you can place the layer. “What is legal?” is A0.
+    “What commits?” is A1. “What gets done?” is A2. “When, and who may act?” is A3. “What does it
+    look like?” is A4. “What do you see and touch?” is A5. “Who acts?” is A6.</p>
+  </div>
+
+  <h2 id="check">Check yourself</h2>
+  <div class="check">
+    <details>
+      <summary>Which role answers “what commits?”</summary>
+      <p>The Referee, A1 Core. It validates, stages, runs the transaction engine, and commits a
+      generation. It does not decide when to start; that is the Stage Manager, A3.</p>
+    </details>
+    <details>
+      <summary>Which role executes a Job step?</summary>
+      <p>The Hands, A2 Adapters. They execute a bounded step in a sandbox and return a
+      serialisable result. The Referee validates it and commits; the Hands never write World
+      state directly.</p>
+    </details>
+    <details>
+      <summary>Which role must never write state?</summary>
+      <p>The Painter, A4 Presentation. It renders committed Snapshots; animation is presentation
+      and may not change a value.</p>
+    </details>
+    <details>
+      <summary>Which alias is a Run, and which is a Blueprint?</summary>
+      <p>A Job is a Run. A Piece Card is a Blueprint. A Job Card is a Process definition.</p>
+    </details>
+  </div>
+
+  <h2 id="next">Where to go next</h2>
+  <div class="card">
+    <h3>The crew in action</h3>
+    <p><a href="auction.html">The Midnight Auction</a> — a complex case with Pieces, Squads, Jobs,
+    Turns, Responders, Calculators, Errands, Lenses, Badges, and failures.</p>
+  </div>
+  <div class="card">
+    <h3>The visual runtime tour</h3>
+    <p><a href="runtime-visual.html">Runtime, visualized</a> — the same layers, phases, reducers,
+    compute, bounded steps, and alien-process examples.</p>
+  </div>
+  <div class="card">
+    <h3>The canonical pages</h3>
+    <p><a href="runtime.html">The runtime</a> → <a href="processes.html">Processes</a> →
+    <a href="composites.html">Composites</a> → <a href="relationships.html">Relationships and authority</a></p>
+  </div>
+
+  <div class="next">
+    <a href="runtime-visual.html">← Runtime, visualized</a>
+    <a href="processes.html">Processes →</a>
+  </div>
+</main>
+<script src="../assets/vendor/pele.global.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

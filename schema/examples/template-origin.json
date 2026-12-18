@@ -1,0 +1,102 @@
+{
+  "protocol": "blockies/0.1",
+  "id": "world_template_origin_fixture",
+  "frame": { "id": "frame_main", "space": "2d" },
+  "definitions": {
+    "published": { "blueprints": [], "processes": [], "composites": [] },
+    "embedded": {
+      "blueprints": [
+        {
+          "id": "org.example.tpl.brain",
+          "version": "1.0.0",
+          "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "appearance": {
+            "geometry": { "kind": "rect", "width": 3, "height": 1 },
+            "renderer": { "id": "org.example.render.gauge", "version": "1.0.0", "digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222" }
+          },
+          "state": { "type": { "kind": "record", "properties": {}, "additional_properties": false }, "initial": {} },
+          "config": { "type": { "kind": "record", "properties": {}, "additional_properties": false }, "defaults": {} },
+          "ports": [
+            { "id": "count", "direction": "in", "kind": "value", "type": { "kind": "primitive", "name": "number" } },
+            { "id": "display", "direction": "out", "kind": "value", "type": { "kind": "primitive", "name": "string" }, "producer": "compute" }
+          ]
+        },
+        {
+          "id": "org.example.tpl.segment",
+          "version": "1.0.0",
+          "digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+          "appearance": {
+            "geometry": { "kind": "rect", "width": 1, "height": 1 },
+            "renderer": { "id": "org.example.render.segment", "version": "1.0.0", "digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555" }
+          },
+          "state": { "type": { "kind": "record", "properties": {}, "additional_properties": false }, "initial": {} },
+          "config": {
+            "type": { "kind": "record", "properties": { "index": { "kind": "primitive", "name": "integer" } }, "additional_properties": false },
+            "defaults": { "index": 0 }
+          },
+          "ports": [
+            { "id": "level", "direction": "in", "kind": "value", "type": { "kind": "primitive", "name": "number" } }
+          ]
+        }
+      ],
+      "processes": [],
+      "composites": [
+        {
+          "id": "org.example.tpl.gauge",
+          "version": "1.0.0",
+          "digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+          "nodes": [
+            { "id": "brain", "role": "brain", "blueprint": { "id": "org.example.tpl.brain", "version": "1.0.0", "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111" } },
+            { "id": "part0", "role": "part", "blueprint": { "id": "org.example.tpl.segment", "version": "1.0.0", "digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444" }, "config": { "index": 0 } }
+          ],
+          "aliases": [
+            { "id": "count", "direction": "in", "kind": "value", "type": { "kind": "primitive", "name": "number" }, "refs": [{ "node": "brain", "port": "count" }] },
+            { "id": "display", "direction": "out", "kind": "value", "type": { "kind": "primitive", "name": "string" }, "refs": [{ "node": "brain", "port": "display" }] }
+          ],
+          "folds": [],
+          "presentation": { "label": "Gauge template", "body": "brain" }
+        }
+      ]
+    }
+  },
+  "blockies": {
+    "TplBrain": {
+      "id": "TplBrain",
+      "blueprint": { "id": "org.example.tpl.brain", "version": "1.0.0", "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111" },
+      "config": {},
+      "state": {}
+    },
+    "TplPart": {
+      "id": "TplPart",
+      "blueprint": { "id": "org.example.tpl.segment", "version": "1.0.0", "digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444" },
+      "config": { "index": 0 },
+      "state": {}
+    }
+  },
+  "composites": {
+    "TplGauge": {
+      "id": "TplGauge",
+      "origin": {
+        "kind": "template",
+        "definition": { "id": "org.example.tpl.gauge", "version": "1.0.0", "digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666" },
+        "memberMap": { "brain": { "blockie": "TplBrain" }, "part0": { "blockie": "TplPart" } }
+      },
+      "designationEpoch": 0,
+      "members": [
+        { "entity": { "blockie": "TplBrain" }, "role": "brain", "provenance": { "template": "brain" } },
+        { "entity": { "blockie": "TplPart" }, "role": "part", "provenance": { "template": "part0" } }
+      ],
+      "aliases": [
+        { "id": "count", "direction": "in", "kind": "value", "type": { "kind": "primitive", "name": "number" }, "refs": [{ "blockie": "TplBrain", "port": "count" }] },
+        { "id": "display", "direction": "out", "kind": "value", "type": { "kind": "primitive", "name": "string" }, "refs": [{ "blockie": "TplBrain", "port": "display" }] }
+      ],
+      "folds": [],
+      "presentation": { "label": "Gauge", "body": { "blockie": "TplBrain" } }
+    }
+  },
+  "placements": {
+    "TplGauge": { "transform": { "translate": [0, 0], "scale": 1 } }
+  },
+  "connections": [],
+  "runs": {}
+}

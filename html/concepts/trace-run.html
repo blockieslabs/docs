@@ -33,9 +33,10 @@
       <tr><td><code>runs.orchestrator.status</code></td><td><code>queued</code></td></tr>
       <tr><td><code>runs.orchestrator.state</code></td><td><code>{ "ticks": 0, "last": "" }</code></td></tr>
       <tr><td><code>runs.orchestrator.inbox</code></td><td><code>[]</code></td></tr>
-      <tr><td><code>runs.orchestrator.grant</code></td><td><code>{ "composite": "dashboard", "memberSet": [managerBlockie, button, counter1, counter2, gaugeWidget] }</code> (Members and Brain; no Parts)</td></tr>
+      <tr><td><code>runs.orchestrator.grant</code></td><td><code>{ "composite": "dashboard", "epoch": 1, "memberSet": [managerBlockie, button, counter1, counter2, gaugeWidget] }</code> (Members and Brain; no Parts)</td></tr>
       <tr><td><code>composites.dashboard.members[role=brain]</code></td><td><code>managerBlockie</code></td></tr>
-      <tr><td><code>composites.dashboard.manager</code></td><td><code>{ "run": "orchestrator", "epoch": 1 }</code></td></tr>
+      <tr><td><code>composites.dashboard.designationEpoch</code></td><td><code>1</code></td></tr>
+      <tr><td><code>composites.dashboard.manager</code></td><td><code>{ "run": "orchestrator" }</code></td></tr>
       <tr><td><code>composites.dashboard.members</code></td><td>button, counter1, counter2, gaugeWidget (all role <code>member</code>)</td></tr>
       <tr><td><code>composites.gaugeWidget</code></td><td>brain <code>gaugeBrain</code>; parts <code>gaugeSegment0</code>, <code>gaugeSegment1</code></td></tr>
       <tr><td><code>blockies.managerBlockie.state</code></td><td><code>{}</code></td></tr>
@@ -102,7 +103,7 @@ sequenceDiagram
 +   "state": { "ticks": 1, "last": "ok" },
     "inbox": [],
     "ack": "unacknowledged",
-    "grant": { "composite": "dashboard", "memberSet": [...] }
+    "grant": { "composite": "dashboard", "epoch": 1, "memberSet": [...] }
   }</code></pre>
 
   <table>
@@ -177,11 +178,13 @@ flowchart LR
   <pre><code>  "orchestrator": {
 -   "status": "cancelling",
 +   "status": "cancelled",
--   "grant": { "composite": "dashboard", "memberSet": [...] }
+-   "grant": { "composite": "dashboard", "epoch": 1, "memberSet": [...] }
 +   // grant removed
   },
   "dashboard": {
--   "manager": { "run": "orchestrator", "epoch": 1 }
+-   "designationEpoch": 1,
+-   "manager": { "run": "orchestrator" }
++   "designationEpoch": 2,
 +   // manager removed
   }</code></pre>
 
@@ -190,7 +193,7 @@ flowchart LR
     <tbody>
       <tr><td>Run status</td><td><code>cancelling</code></td><td><code>cancelled</code></td></tr>
       <tr><td>Host occupancy</td><td>occupied (derived)</td><td>vacant (derived)</td></tr>
-      <tr><td>Manager designation</td><td><code>{ run: "orchestrator", epoch: 1 }</code></td><td>absent</td></tr>
+      <tr><td>Manager designation</td><td><code>{ run: "orchestrator" }</code> at epoch 1</td><td>absent; designationEpoch becomes 2</td></tr>
       <tr><td>Dispatch grant</td><td>present on the Run</td><td>removed</td></tr>
       <tr><td><code>managerBlockie.status</code></td><td><code>"ok"</code></td><td>unavailable</td></tr>
     </tbody>
@@ -207,7 +210,7 @@ flowchart LR
   <p><code>managerBlockie</code> remains the dashboard's Brain and a member. Only the designation is
   cleared; the Blockie can host a new Run and be designated again. The gauge Composite remains a
   Member. The alias <code>dashboard.status</code> also
-  remains, but its source is unavailable, so consumers are blocked.</p>
+  remains, but its source is unavailable, so consumers are stalled.</p>
 
   <h2 id="no-run">If no Run is attached</h2>
   <p>The same <code>on_tick</code> delivery would be unclaimed. It would go to the manager's reducer,

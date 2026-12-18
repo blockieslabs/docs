@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Runtime, visualized · Blockies</title>
+<link rel="stylesheet" href="../assets/site.css">
+<script>try{var t=localStorage.getItem("blockies-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-root="..">
+<div id="nav"></div>
+<main>
+  <p class="crumb"><a href="../index.html">Blockies</a> / Concepts</p>
+  <h1 id="visualized">Runtime, visualized</h1>
+  <p class="lede">The runtime is easier to understand as a stack of responsibilities and a
+  sequence of phases. These diagrams are the visual companion to
+  <a href="runtime.html">The runtime</a> and <a href="processes.html">Processes</a>.</p>
+
+  <div class="callout">
+    <span class="label">How to use this page</span>
+    <p>The text pages define the terms; this page shows the shapes. If a box is unfamiliar, follow
+    its link in the table below. The diagrams are deliberately structural: they show what talks to
+    what, and what may write to what. Arrows say what the source does to the target; when a label
+    names an object (“hands the validated Board to”), that object is what moves.</p>
+  </div>
+
+  <h2 id="layers">The seven layers</h2>
+  <p>The project describes seven levels, A0–A6. The five runtime layers are A1–A5. A0 is the
+  contract they implement; A6 is the operators outside the runtime.</p>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart TB
+  A6["The Players<br/>A6 · Operators<br/>humans · agents · automation · packages"]
+  A5["The Window<br/>A5 · Clients<br/>CLI · TUI · web · native · mobile"]
+  A4["The Painter<br/>A4 · Presentation<br/>renderers · LOD · animation"]
+  A3["The Stage Manager<br/>A3 · Host and Session<br/>scheduler · views · grants · persistence"]
+  A2["The Hands<br/>A2 · Adapters<br/>scripts · effects · simulation"]
+  A1["The Referee<br/>A1 · Core<br/>document · validator · transaction engine"]
+  A0["The Rulebook<br/>A0 · Protocol<br/>ontology · schemas · conformance"]
+  A6 -->|"uses"| A5
+  A5 -->|"uses"| A4
+  A4 -->|"uses"| A3
+  A3 -->|"uses"| A2
+  A2 -->|"uses"| A1
+  A1 -->|"uses"| A0
+  </script></div>
+
+  <table>
+    <thead><tr><th>Crew role</th><th>One-line job</th><th>What it must not do</th></tr></thead>
+    <tbody>
+      <tr><td><strong>The Rulebook</strong><br><span class="small">A0 Protocol</span></td><td>Define the ontology, schemas, BTS types, and conformance fixtures.</td><td>Contain code or runtime behaviour.</td></tr>
+      <tr><td><strong>The Referee</strong><br><span class="small">A1 Core</span></td><td>Own the document, validate it, canonicalise it, and run transactions.</td><td>Do I/O, read ambient time or randomness, or decide when to start a transaction.</td></tr>
+      <tr><td><strong>The Hands</strong><br><span class="small">A2 Adapters</span></td><td>Execute bounded steps, effects, and simulation behind narrow contracts.</td><td>Write World state directly, or run a whole user program.</td></tr>
+      <tr><td><strong>The Stage Manager</strong><br><span class="small">A3 Host and Session</span></td><td>Schedule transactions, own sessions/views/grants, persist, and publish generations.</td><td>Invent a second semantics; local and server are the same layer.</td></tr>
+      <tr><td><strong>The Painter</strong><br><span class="small">A4 Presentation</span></td><td>Render committed generations; layout, LOD, animation.</td><td>Write state; animation must never change a value.</td></tr>
+      <tr><td><strong>The Window</strong><br><span class="small">A5 Clients</span></td><td>Send commands and display generations.</td><td>Own protocol semantics; that belongs in A3/A1.</td></tr>
+      <tr><td><strong>The Players</strong><br><span class="small">A6 Operators</span></td><td>Humans, agents, automation, and package sources operate the World.</td><td>Be a World entity, or have ambient authority.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout good">
+    <span class="label">The trusted core</span>
+    <p>A0 and A1 are the part that must be right. A2 executes user code; A3 schedules and
+    authorises; A4 reads; A5 shows; A6 acts. Keeping those responsibilities apart is what makes
+    the core small enough to trust.</p>
+  </div>
+
+  <h2 id="pipeline">One transaction, phase by phase</h2>
+  <p>Every change is a transaction. The engine stages a private copy, runs the phases, and commits
+  one generation. If anything fails, the previous generation remains the truth.</p>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart TB
+  A["accept<br/>principal · endpoint · input"] --> V["validate<br/>payload · authority · revision"]
+  V --> S["stage<br/>private working copy"]
+  S --> E["event phase<br/>reducers · FIFO · no recursion"]
+  E --> P["process phase<br/>ready Runs · bounded steps"]
+  P --> VA["value phase<br/>compute · folds · stabilise"]
+  VA --> PR["prepare<br/>invariants · hashes"]
+  PR --> C["commit<br/>generation N+1"]
+  C --> PUB["publish<br/>views see it"]
+  PUB --> FX["effects<br/>external, after commit"]
+  </script></div>
+
+  <table>
+    <thead><tr><th>Phase</th><th>What happens</th></tr></thead>
+    <tbody>
+      <tr><td><strong>accept</strong></td><td>Resolve the principal, endpoint, and input. A3 admits the command; A1 begins the transaction.</td></tr>
+      <tr><td><strong>validate</strong></td><td>Check the payload, authority, and revision.</td></tr>
+      <tr><td><strong>stage</strong></td><td>Open a private working copy. Nothing outside sees it.</td></tr>
+      <tr><td><strong>event</strong></td><td>Run reducers in FIFO order. Emitted events are enqueued, never delivered recursively.</td></tr>
+      <tr><td><strong>process</strong></td><td>Run ready Runs. Each Run gets at most one bounded step; a step may return <code>wait</code>.</td></tr>
+      <tr><td><strong>value</strong></td><td>Evaluate the dirty closure of derived values and folds once in topological order (BVS).</td></tr>
+      <tr><td><strong>prepare</strong></td><td>Check invariants and compute the hashes for the candidate generation.</td></tr>
+      <tr><td><strong>commit</strong></td><td>Generation N+1 becomes the truth.</td></tr>
+      <tr><td><strong>publish</strong></td><td>Views receive the committed generation.</td></tr>
+      <tr><td><strong>effects</strong></td><td>Authorised external operations happen after commit, and return as events in a later transaction.</td></tr>
+    </tbody>
+  </table>
+
+  <p>Two ordering rules matter. Event-phase emissions enqueue before process-phase emissions, and
+  the process phase begins only after the event queue is empty. A Run never observes a value change
+  in the transaction that produced it.</p>
+
+  <p class="small">In the pipeline diagram, each arrow means “then”: the next phase starts after
+  the previous one finishes. The phase labels say what each step does.</p>
+
+  <h2 id="reducers-compute">Reducers and compute are different jobs</h2>
+  <p>A reducer changes a Blockie’s own state in response to an event. A compute function derives
+  outputs from state, configuration, and inputs. The reducer is the cause; compute is the
+  consequence.</p>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart LR
+  EV["event"] -->|"triggers"| RED["reducer"]
+  ST["Blockie state"] -->|"is read by"| RED
+  RED -->|"writes"| ST2["new Blockie state"]
+  ST2 -->|"is read by"| COMP["compute<br/>pure · no state writes"]
+  CFG["configuration<br/>read-only"] -->|"is read by"| COMP
+  IN["resolved inputs"] -->|"is read by"| COMP
+  COMP -->|"publishes"| OUT["derived outputs"]
+  </script></div>
+
+  <table>
+    <thead><tr><th></th><th>Reducer</th><th>Compute</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Trigger</strong></td><td>An event delivery</td><td>A dirty value or the value phase</td></tr>
+      <tr><td><strong>Reads</strong></td><td>Blockie state and the event</td><td>State, configuration, resolved inputs</td></tr>
+      <tr><td><strong>Writes</strong></td><td>Blockie state, plus emitted events</td><td>Output values only; no stored state</td></tr>
+      <tr><td><strong>Ordering</strong></td><td>FIFO, once per delivery</td><td>Topological, once per dirty node</td></tr>
+      <tr><td><strong>Nature</strong></td><td>A state transition</td><td>A pure derivation</td></tr>
+      <tr><td><strong>Example</strong></td><td>Counter increments <code>count</code></td><td>Gauge derives <code>level</code>, <code>display</code>, <code>fill</code></td></tr>
+    </tbody>
+  </table>
+
+  <p>A Blockie can be reducer-only, compute-only, or host a Run. The gauge brain and segments are
+  compute-only; the counter is reducer-only; the manager Blockie hosts a Run and may also have
+  compute logic. The Blueprint decides which parts exist.</p>
+
+  <h2 id="bounded-step">A bounded step</h2>
+  <p>A step is not “run the whole program”. It is a bounded slice with a snapshot in and a
+  serialisable result out. The Run is a state machine, not a thread.</p>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart LR
+  Q["queued"] -->|"scheduler starts"| R["running<br/>one bounded step"]
+  R -->|"more work"| Q
+  R -->|"wait"| W["waiting"]
+  W -->|"wake"| Q
+  R -->|"outcome"| T["terminal<br/>succeeded / failed"]
+  R -->|"throws or exceeds budget"| F["run-local failure<br/>Run failed"]
+  Q -->|"cancel"| C["cancelling"]
+  C -->|"ack or grace"| X["cancelled"]
+  </script></div>
+
+  <table>
+    <thead><tr><th>Step input</th><th>Step output</th></tr></thead>
+    <tbody>
+      <tr><td>Its own Run state</td><td>New Run state (required)</td></tr>
+      <tr><td>Host configuration, read-only</td><td>Optional <code>publish</code> to declared outputs</td></tr>
+      <tr><td>Resolved values of its <code>reads</code></td><td>Optional <code>dispatch</code> to a member</td></tr>
+      <tr><td>Inbox items</td><td>Optional <code>wait</code></td></tr>
+      <tr><td>Its grant, if any</td><td>Optional terminal <code>outcome</code></td></tr>
+    </tbody>
+  </table>
+
+  <p>The step is bounded for six reasons:</p>
+  <ol>
+    <li><strong>Atomicity.</strong> The World cannot be held open while user code runs indefinitely.</li>
+    <li><strong>Determinism and replay.</strong> A snapshot in, a serialisable result out; no ambient time, randomness, network, or filesystem.</li>
+    <li><strong>Fairness.</strong> A per-transaction step budget prevents one Run from starving the others.</li>
+    <li><strong>Waiting and cancellation.</strong> A step that returns <code>wait</code> is a clean suspension point.</li>
+    <li><strong>Isolation and security.</strong> The adapter is sandboxed and resource-limited.</li>
+    <li><strong>One coherent generation.</strong> A step never observes intermediate state.</li>
+  </ol>
+
+  <p>If there is more work, the step returns without an outcome or wait; the Run goes back to
+  <code>queued</code> and is stepped again in a later transaction. That is cooperative scheduling:
+  long activities are sequences of bounded steps, not one long-running process.</p>
+
+  <h2 id="design-time">Design time: translating an alien process</h2>
+  <p>The platform does not auto-import a vague concept or an arbitrary external workflow. The
+  translation is the operator’s job: observe the process, choose the Blockies vocabulary, author
+  or reuse definitions, wire the World, validate, and iterate.</p>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart TB
+  EXT["alien process<br/>concept or existing workflow"]
+  AG["An AI Player<br/>A6 · operator"]
+  MAP["semantic mapping<br/>entities → Blockies<br/>assemblies → Composites<br/>activities → Runs<br/>flows → ports and connections"]
+  W["The Board<br/>World document"]
+  V["The Referee<br/>A1 · Core"]
+  H["The Stage Manager<br/>A3 · Host and Session"]
+  O["traces, views, feedback"]
+  AG -->|"observes"| EXT
+  AG -->|"maps into"| MAP
+  MAP -->|"writes"| W
+  W -->|"is validated by"| V
+  V -->|"rejects with errors to"| AG
+  V -->|"hands the validated Board to"| H
+  H -->|"publishes to"| O
+  O -->|"gives feedback to"| AG
+  </script></div>
+
+  <ol>
+    <li><strong>Observe</strong> the external process: entities, activities, data, events, decisions, effects.</li>
+    <li><strong>Map</strong> entities to Blockies, assemblies to Composites, activities to Runs, and flows to ports and connections.</li>
+    <li><strong>Choose or author definitions.</strong> Reuse published Blueprints and Process definitions, or author new immutable, digest-pinned ones.</li>
+    <li><strong>Wire the World.</strong> Set membership, roles, aliases, folds, placements, and connections.</li>
+    <li><strong>Attach Runs and grants.</strong> Decide hosts, waits, effects, and authority.</li>
+    <li><strong>Validate, run, observe, adjust.</strong> The validator checks the model; traces show what happened.</li>
+  </ol>
+
+  <div class="callout warn">
+    <span class="label">The vocabulary is fixed</span>
+    <p>The agent cannot invent a new entity kind. It composes Blockies, Composites, Runs, and
+    definitions. It can author new <em>Blueprints</em>, <em>Process definitions</em>, and
+    <em>Composite definitions</em> inside that vocabulary; that is how the ontology stays small
+    while the expressive space stays large.</p>
+  </div>
+
+  <h2 id="runtime-integration">Runtime: integrating an alien process</h2>
+  <p>If the alien process is already running outside Blockies, the World does not become it. The
+  external process stays outside. The World observes and controls it through events and effects.</p>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart LR
+  EXT["external process / service"]
+  A3["The Stage Manager<br/>A3 · Host"]
+  A1["The Referee<br/>A1 · Core"]
+  A2["The Hands<br/>A2 · Adapters"]
+  EXT -->|"sends an event to"| A3
+  A3 -->|"starts a Turn in"| A1
+  A1 -->|"returns the committed generation to"| A3
+  A3 -->|"asks to execute"| A2
+  A2 -->|"performs the authorised effect on"| EXT
+  EXT -->|"returns a result event to"| A3
+  </script></div>
+
+  <ul>
+    <li>External events enter through A3 and become commands or inbox deliveries.</li>
+    <li>Effects are declared, granted, and executed by A2 after commit.</li>
+    <li>Effect results arrive as events in a later transaction.</li>
+    <li>The external process never writes World state; only an A1 commit does.</li>
+    <li>An in-world representative Blockie or Run is not the external process’s identity.</li>
+  </ul>
+
+  <h2 id="ci">Worked example: an external CI pipeline</h2>
+  <p>Suppose the alien process is a CI service: builds, tests, statuses, logs. A Blockies model
+  might use a <code>Build</code> Blockie for the build record, a <code>BuildRun</code> for one
+  attempt, and a <code>BuildDashboard</code> Composite for the view.</p>
+
+  <div class="mermaid"><script type="text/plain">
+sequenceDiagram
+  participant CI as CI service
+  participant H as The Stage Manager
+  participant E as The Referee
+  participant R as Build Job
+  participant B as Build Piece
+  participant V as The Painter
+  CI->>H: build.finished event
+  H->>E: start transaction
+  E->>R: step with inbox
+  R-->>E: new Run state, publish status
+  E->>B: reduce status event
+  B-->>E: new Blockie state
+  E->>B: compute display
+  E-->>H: commit generation
+  H-->>V: publish
+  </script></div>
+
+  <table>
+    <thead><tr><th>CI concept</th><th>Blockies representation</th></tr></thead>
+    <tbody>
+      <tr><td>Build record</td><td><code>Build</code> Blockie: config <code>{ pipelineId }</code>, state <code>{ status, commit }</code></td></tr>
+      <tr><td>One build attempt</td><td><code>BuildRun</code>: Process definition with Run state <code>{ step, log }</code></td></tr>
+      <tr><td>Webhook or trigger</td><td>Event input, delivered through A3</td></tr>
+      <tr><td>Poll or request</td><td>Effect request, executed by A2 after commit</td></tr>
+      <tr><td>Status and logs</td><td>Blockie outputs and Run state; compute derives the display</td></tr>
+      <tr><td>Dashboard</td><td><code>BuildDashboard</code> Composite: a Brain plus status Parts/Members</td></tr>
+      <tr><td>Coordination</td><td>A manager Run holding <code>composite.dispatch</code></td></tr>
+    </tbody>
+  </table>
+
+  <p>The effects protocol is still an open part of the design (F-11), so the CI loop is a design
+  direction rather than a frozen specification. The shape is stable: declare the effect, grant it,
+  execute after commit, return the result as an event in a later transaction.</p>
+
+  <h2 id="next">Where to read next</h2>
+  <div class="card">
+    <h3>The text behind the pictures</h3>
+    <p><a href="runtime.html">The runtime</a> → <a href="processes.html">Processes</a> →
+    <a href="composites.html">Composites</a> → <a href="relationships.html">Relationships and authority</a></p>
+  </div>
+  <div class="card">
+    <h3>The theory behind the architecture</h3>
+    <p><a href="../foundations/blockies.html">Lessons for Blockies</a> → <a href="../foundations/constraints.html">Constraints buy knowledge</a></p>
+  </div>
+
+  <div class="callout good">
+    <span class="label">The one-line model</span>
+    <p>A3 decides when, A1 decides what commits, A2 executes user code, A4 reads, A5 shows, A6 acts.</p>
+  </div>
+
+  <div class="next">
+    <a href="runtime.html">← The runtime</a>
+    <a href="processes.html">Processes →</a>
+  </div>
+</main>
+<script src="../assets/vendor/pele.global.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

@@ -12,11 +12,19 @@ Three levels, reported separately. A schema pass says nothing about runtime conf
 | `validator` | Cross-references, types, membership, aliases, cycles |
 | `runtime` | Reducers, steps, phases, commit, publication |
 
+`examples/trace-a.json` is the grouping-origin example; `examples/template-gauge.json` carries a
+positive Composite definition; `examples/template-origin.json` is a positive template-origin
+Composite. Runtime `save_as`/`instantiate`/`fork` operation vectors still need adapter-level
+fixtures.
+
 ## Schema vectors
 
-**Positive:** `examples/trace-a.json` validates against `blockies-0.schema.json` with zero errors.
+**Positive:** `examples/trace-a.json`, `examples/template-gauge.json`, and
+`examples/template-origin.json` validate against `blockies-0.schema.json` with zero errors.
 
-**Negative** — each must be rejected by the schema alone:
+**Negative** — each must be rejected by the schema alone. These mutations are executable: they
+are encoded in `fixtures/schema-mutations.json` relative to `examples/trace-a.json`, and
+`scripts/check_specs.py` asserts every one is rejected when `jsonschema` is installed.
 
 | ID | Mutation | Rejected because |
 |---|---|---|
@@ -26,16 +34,27 @@ Three levels, reported separately. A schema pass says nothing about runtime conf
 | SCH-004 | A run in `running` that carries `wait` | Wait is legal only while waiting |
 | SCH-005 | A `placement` field on a Blockie | Placement lives in its own table (D-013) |
 | SCH-006 | `interface_mode` on a Composite | Deleted as redundant (D-018) |
+| SCH-007 | A `scope` field on a placement | Scope is derived from membership (D-051) |
+| SCH-008 | A `value`/`out` alias with two `refs` | Public value output has exactly one binding (D-048) |
+| SCH-009 | An alias with an empty `refs` list | Alias has at least one binding (D-048) |
+| SCH-010 | A `brain` template node pointing at a Composite definition | Brain and Part nodes are Blueprint nodes (D-049, S-6) |
+| SCH-011 | A geometry descriptor missing `width` or with non-positive size | Geometry is `{kind:"rect", width, height}` with positive dimensions (D-052) |
+| SCH-012 | A value output port with no `producer` | Value outputs require exactly one producer (D-055, C-34) |
+| SCH-013 | A Process definition limit using `ms` or `steps` | Normative limits are deterministic `fuel`, `memory`, and `maxYields` (D-057) |
+| SCH-014 | An effect declaration missing `completionPort` | BFX effect declarations require request, result, completionPort (E-1) |
+| SCH-015 | A non-boolean `step.idempotent` | Step idempotency is a boolean (D-068) |
 
-SCH-005 and SCH-006 are regression tests for the ontology: if either ever passes, a retired
-concept has been reintroduced.
+Executable mutation manifest: `schema/fixtures/schema-mutations.json`.
+
+SCH-005, SCH-006, and SCH-007 are regression tests for the ontology: if any ever passes, a
+retired or derived concept has been reintroduced.
 
 ## Validator vectors
 
 | ID | Given | Expected |
 |---|---|---|
 | VAL-001 | A placement key that is not in `blockies` or `composites` | Reject |
-| VAL-002 | An alias whose `ref.member` is not a direct child | Reject |
+| VAL-002 | An alias whose binding is not a direct child | Reject |
 | VAL-003 | `run.host` naming a missing Blockie | Reject |
 | VAL-004 | A manager run whose host is not a direct Brain/Member | Reject |
 | VAL-005 | A manager run that is not occupied | Reject |
@@ -62,6 +81,26 @@ concept has been reintroduced.
 | VAL-026 | A `role: "part"` Blockie hosting an active Run | Reject |
 | VAL-027 | An alias, fold, or dispatch target naming a Part | Reject |
 | VAL-028 | A Composite with a Brain and no other child | Reject |
+| VAL-029 | `host.emits` naming a non-event port or a port the Blueprint does not declare | Reject |
+| VAL-030 | A run grant whose `epoch` differs from the Composite's `designationEpoch` | Reject |
+| VAL-031 | A template-origin Composite whose membership changed without a fork | Reject |
+| VAL-032 | An alias binding whose target port kind does not match the alias kind | Reject |
+| VAL-033 | A fold selecting the Brain or a nested child's internal port | Reject |
+| VAL-034 | Duplicate alias ids or duplicate local node ids in a Composite definition | Reject |
+| VAL-035 | A Composite definition whose node ref is missing or whose alias sources a non-existent node | Reject |
+| VAL-036 | A template-origin Composite with provenance that does not match its pinned definition | Reject |
+| VAL-037 | A Run holding a grant for a Composite whose designation does not name that Run, or a stale grant epoch | Reject |
+| VAL-038 | A membership removal that breaks an alias or explicit fold without explicit interface repair | Reject |
+| VAL-039 | An effect completionPort not declared claimable on the host Blueprint, or not in `host.claims` | Reject at attach (BFX E-2) |
+| VAL-040 | An unresolved, duplicate-ambiguous, or digest-mismatched `DefRef` | Reject (BCM C-59, BPR B-21) |
+| VAL-041 | A multi-entity command missing a required grant on one affected entity | Reject at boundary (BCM C-58, BPR B-9/B-11) |
+| VAL-042 | A value-dependency cycle through connections/aliases/folds | Reject (BVS V-6) |
+| VAL-043 | A fold whose explicit `resultType` does not match its derived result type | Reject (BVS V-16) |
+
+Executable validator vectors: `fixtures/validator-mutations.json`, run by
+`scripts/validator.py` (`validate_world`, `authorize_command`) and asserted by
+`scripts/check_specs.py`. VAL-041 is a command-authority vector; the rest are document mutations
+of `trace-a.json`, `template-gauge.json`, or `template-origin.json`.
 
 ## Runtime vectors
 
@@ -95,7 +134,7 @@ then    R1.status        = failed
         C.manager        = absent
         C                = still assembled  (members remain)
         C.lit            = unavailable
-        lamp.shown       = blocked
+        lamp.shown       = stalled
         generation       = +1, all of the above in ONE generation
 ```
 
@@ -154,6 +193,42 @@ then    R_s is scheduled for transaction N+1, never N
         the step reads one coherent generation
 ```
 
+### RT-E-1 — effect completion in a later transaction
+
+```
+given   a Run with a declared effect `payment.authorize` and granted effect set
+when    a step returns effects [{name:"payment.authorize", request, idempotencyKey}]
+then    transaction commits outbox entry atomically
+        effect executes only after commit
+        completion event arrives on completionPort in a later transaction with effectRequest id
+        claimed input appends to the requesting Run's inbox
+```
+
+### RT-E-2 — duplicate completion
+
+```
+given   the completion from RT-E-1 already committed
+when    the adapter redelivers the same completion request id
+then    host acknowledges without a second inbox append or reducer invocation
+```
+
+### RT-E-3 — ungranted effect
+
+```
+given   the host has not granted `payment.authorize`
+when    a step requests it
+then    contract violation: transaction aborts, no outbox entry, previous generation remains
+```
+
+### RT-V-1 — compute error stalls downstream
+
+```
+given   gauge brain compute throws on a valid input
+when    a transaction updates its count input
+then    transaction commits; gaugeBrain compute outputs are `error`
+        downstream compute/fold consumers become `stalled` with no fallback value
+```
+
 ### RT-D-1 — nested
 
 ```
@@ -164,6 +239,22 @@ then    the event arrives at Finance's public alias, never an internal port
         the boundary view reports Company, never Finance member ids
         generation = +1
 ```
+
+## Operation vectors
+
+`scripts/check_operation_vectors.py` executes BCS template operations via
+`scripts/document_ops.py` and validates the resulting Worlds:
+
+- **OP-1 `save_as`** — a grouping saves to an embedded Composite definition with local nodes,
+  roles, Blueprint refs, initial config, alias/fold/presentation rewrites, and no child identities;
+  saving a template-origin Composite rejects.
+- **OP-2 `instantiate`** — fresh Composite/Blockie IDs, pinned definition, memberMap, template
+  provenance, node config, rewritten aliases/presentation/placement; missing definition rejects;
+  also instantiates a definition saved from `trace-a`.
+- **OP-3 `fork`** — template origin becomes grouping, provenance rewritten, definition/memberMap
+  dropped, child identities/roles/interface preserved; forking a grouping rejects.
+- **OP-4 authority** — `mutate` on a Composite authorises `save_as`; instantiate outside a parent
+  requires world `mutate`.
 
 ## Deliberately not fixtures
 
@@ -183,6 +274,18 @@ submit_event(world, event, actor_grant)          -> transaction_result
 read_committed(world)                            -> generation snapshot
 read_trace(transaction)                          -> ordered phase events
 ```
+
+Executable implementations of the harness for this repository live in `scripts/`:
+
+- `scripts/validator.py` — `validate_world`, `authorize_event`, `authorize_command`.
+- `scripts/runtime_harness.py` — deterministic reference runtime harness (behaviours supplied by
+  Python stand-ins for adapters).
+- `scripts/check_runtime_vectors.py` — runs RT-A-1/A-2/A-3, RT-B-1/B-2, RT-C-1/C-2, RT-D-1,
+  RT-E-1/E-2/E-3, and RT-V-1.
+- `scripts/check_specs.py` — schema examples/mutations, validator vectors, requirement/reference
+  and guide-drift checks.
+- `scripts/document_ops.py` / `scripts/check_operation_vectors.py` — reference `save_as`,
+  `instantiate`, and `fork` operations with OP-1…OP-4 assertions.
 
 Traces must exclude wall-clock time, thread ids, and memory addresses. Event ids, route ids,
 run ids, entity ids, and generation numbers are retained.

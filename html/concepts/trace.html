@@ -192,17 +192,18 @@ evt-2  reduce    counter1.increment -> state.count = 1
   reducer never runs. The Run handles the event in the process phase, but it cannot publish to
   <code>pressed</code>: that port is <code>producer: compute</code> (D-017).</p>
   <p>This is the exclusivity rule doing its job. If the design needs <code>pressed</code> to update,
-  the claim is wrong, or the Type needs a process output and the Run must publish to it. Claiming an
-  input is taking ownership of it, not adding a listener.</p>
+  the claim is wrong, or the Blueprint needs a process output and the Run must publish to it.
+  Claiming an input is taking ownership of it, not adding a listener.</p>
 
   <h3>The transaction aborts</h3>
   <p>If the counter reducer returns an invalid state, such as <code>{ "count": "one" }</code>, the
   transaction aborts. Nothing commits: the button's <code>pressed</code> stays <code>false</code>,
   the counter stays <code>0</code>, and the view stays at generation N. The event is not applied.</p>
-  <p>If the gauge brain's or a segment's compute throws instead, the transaction still commits. The button and counter
-  states are valid; the <code>display</code> output becomes <code>error</code>. The click is not
-  lost, and the derived value is honestly unavailable. Execution failure is local; contract
-  violation is fatal.</p>
+  <p>If the gauge brain's or a segment's compute throws instead, the intended model is that the
+  transaction still commits: the button and counter states are valid, while the
+  <code>display</code> output becomes <code>error</code> and downstream consumers are
+  <code>stalled</code>. The value-stabilisation specification is still to be written; execution
+  failure stays local while contract violation is fatal.</p>
 
   <section class="check">
     <h2>Check yourself</h2>

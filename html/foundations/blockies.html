@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lessons for Blockies · Blockies</title>
+<link rel="stylesheet" href="../assets/site.css">
+<script>try{var t=localStorage.getItem("blockies-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-root="..">
+<div id="nav"></div>
+<main>
+  <p class="crumb"><a href="../index.html">Blockies</a> / <a href="index.html">Foundations</a></p>
+  <h1 id="blockies">Lessons for Blockies: borrow the architecture, not the proof burden</h1>
+  <p class="lede">Blockies is not a proof assistant. It is a typed document system that agents
+  operate. But the architecture that makes Lean trustworthy — a small kernel, explicit typing rules,
+  canonical forms, capabilities, and a read-only presentation layer — maps onto Blockies almost
+  one-for-one.</p>
+
+  <div class="callout warn">
+    <span class="label">This is a reading, not a decision</span>
+    <p>The specifications are normative; the decision log records why. This page proposes design
+    directions and explains why they fit. It does not change the ontology, the specifications, or
+    the schema. Where it names a requirement, it is citing the existing documents, not amending
+    them.</p>
+  </div>
+
+  <h2 id="map">The map</h2>
+  <p>The correspondence is not a metaphor. Both systems are built from the same ingredients: a
+  language of typed declarations, a set of rules that say what is well formed, a small checker, and
+  a large layer of tools that propose things for the checker to accept or reject.</p>
+
+  <table>
+    <thead><tr><th>Type theory</th><th>Blockies</th><th>Where it lives</th></tr></thead>
+    <tbody>
+      <tr><td>A typing judgement, <code>Γ ⊢ e : τ</code></td><td>"This entity is well formed in this World"</td><td>A1 validator</td></tr>
+      <tr><td>A type, a signature</td><td>A Blueprint, a BTS value type, a port table</td><td>A0/A1</td></tr>
+      <tr><td>A term, a value</td><td>A Blockie, its config, its state, a Run's state</td><td>A1</td></tr>
+      <tr><td>A typing rule</td><td>A numbered requirement: <code>C-n</code>, <code>P-n</code>, <code>S-n</code></td><td>A0</td></tr>
+      <tr><td>A kernel</td><td>The deterministic validator, canonicaliser, and transaction engine</td><td>A1</td></tr>
+      <tr><td>An elaborator, a tactic</td><td>SDKs, agents, renderers, adapters, simulation services</td><td>A2–A6</td></tr>
+      <tr><td>A proof term</td><td>A committed transaction, a generation, a trace</td><td>A1/A3</td></tr>
+      <tr><td>A normal form</td><td>A canonical encoding; a derived projection</td><td>A1</td></tr>
+      <tr><td>A capability</td><td>A policy grant (verb + scope), or the manager's dispatch grant with its epoch and memberSet</td><td>A1/A3</td></tr>
+    </tbody>
+  </table>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart TB
+  subgraph OUT["outside the kernel"]
+    A6["A6 operators<br/>humans, agents, automation"]
+    A4["A4 presentation<br/>renderers, LOD"]
+    A2["A2 adapters<br/>scripts, effects, simulation"]
+    A3["A3 host and session<br/>scheduler, views, grants"]
+  end
+  subgraph IN["trusted core"]
+    A0["A0 protocol<br/>ontology, schemas, typing rules"]
+    A1["A1 core<br/>validator, canonicaliser, transactions"]
+  end
+  A6 --> A3
+  A4 --> A3
+  A2 --> A1
+  A3 --> A1
+  A1 --> A0
+  A3 -. "proposes commands" .-> A1
+  A1 -. "accepts or rejects" .-> A3
+  </script></div>
+
+  <p>The exact boundary is a design choice. The principle is not: <strong>the trusted core should be
+  small, deterministic, and independent of the tools that propose work.</strong> A1 already has the
+  right shape. The rest of this page is about making the shape explicit.</p>
+
+  <h2 id="kernel">1. A1 is the kernel</h2>
+  <p>The layer document already says A1 is deterministic, has no I/O, no ambient time or randomness,
+  no threads, and holds the document, the validator, the canonicaliser, and the transaction engine.
+  A3 decides when to start a transaction; A1 decides whether it commits. That is a kernel/host
+  split.</p>
+
+  <p>The type-theory analogy makes the consequence clear. In Lean, the kernel is small and the
+  elaborator is large. The elaborator can have bugs, because the kernel checks its output. In
+  Blockies, A1 is the kernel. Agents, SDKs, renderers, and adapters can be large and buggy, because
+  A1 checks what they produce. If a feature can live above A1, it should.</p>
+
+  <table>
+    <thead><tr><th>Question</th><th>Kernel answer</th><th>Convenience answer</th></tr></thead>
+    <tbody>
+      <tr><td>Does this value have the right shape?</td><td>A1, using BTS</td><td>SDK type hints</td></tr>
+      <tr><td>Is this Blueprint compatible with this Blockie?</td><td>A1, at load and attach</td><td>Editor warnings</td></tr>
+      <tr><td>Is this transaction authorised?</td><td>A1, against grants</td><td>UI affordances</td></tr>
+      <tr><td>Is this connection well typed?</td><td>A1, assignability</td><td>Editor autocomplete</td></tr>
+      <tr><td>How should this look?</td><td>Not A1</td><td>A4 renderer</td></tr>
+      <tr><td>How should this be authored?</td><td>Not A1</td><td>A2/A5/A6 tools</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <span class="label">The rule</span>
+    <p>Every new feature should be classified as <em>kernel</em> or <em>convenience</em>. If it can
+    live above A1 without weakening a guarantee, it must. The kernel is the one place where every
+    line of code is a liability.</p>
+  </div>
+
+  <h2 id="rules">2. Write the typing rules down</h2>
+  <p>The specifications already contain the rules. <code>C-n</code>, <code>P-n</code>, and
+  <code>S-n</code> are numbered requirements, and many of them are typing rules in prose: exactly one
+  Brain, one Composite per Blockie, membership acyclic, a manager must be a direct member and
+  occupied by an active Run, an alias must not source a Part, a connection's source type must be
+  assignable to its target type.</p>
+
+  <p>The next step is to write them in the same form as a type system: a judgement, premises above a
+  line, a conclusion below it. This is not a request to formalise Blockies in Lean. It is a request
+  to make the rules precise enough that a validator, a fixture, and a reviewer can all point at the
+  same thing.</p>
+
+  <p>Read <code>⊢</code> as "in this context, the judgement holds": here, "in this World, this
+  entity is well formed". The horizontal line separates the premises from the conclusion.</p>
+
+  <pre><code>World ⊢ b : B       B.stateSchema = σ       b.state : σ
+-------------------------------------------------------
+World ⊢ b state ok</code></pre>
+
+  <pre><code>World ⊢ C ok
+members(C) has exactly one brain edge
+brain(C) is a Blockie
+members(C) has at least one non-brain edge
+------------------------------------------------
+World ⊢ C ok</code></pre>
+
+  <p>A rule like this has four uses:</p>
+  <ul>
+    <li><strong>Implementation:</strong> one rule maps to one validator check, with a name.</li>
+    <li><strong>Testing:</strong> one rule maps to at least one accept fixture and one reject
+    fixture.</li>
+    <li><strong>Authoring:</strong> an agent can read the rule and know what a valid World looks
+    like, instead of discovering it through error messages.</li>
+    <li><strong>Review:</strong> a rule with no check, or a check with no rule, is a visible gap.</li>
+  </ul>
+
+  <p>Keep the schema where it belongs. The schema owns shape: fields, types, required keys. The
+  rules own meaning: identity, membership, roles, authority, assignability. The validator implements
+  both, and the conformance fixtures pin the behaviour.</p>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart LR
+  R["typing rules<br/>W-n judgements"] --> V["A1 validator<br/>one check per rule"]
+  V --> F["conformance fixtures<br/>accept and reject"]
+  F --> R
+  S["JSON Schema<br/>shape only"] --> V
+  </script></div>
+
+  <h2 id="preservation">3. Preservation and progress</h2>
+  <p>Programming languages have a standard correctness criterion called <em>type safety</em>:
+  <strong>progress</strong> (a well-typed term is a value or can take a step) and
+  <strong>preservation</strong> (a step preserves well-typedness). Blockies needs the same two
+  properties, adapted to a document system.</p>
+
+  <table>
+    <thead><tr><th>Property</th><th>Blockies form</th><th>What it rules out</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Preservation</strong></td>
+        <td>Every committed transaction preserves the World invariants. The new generation is
+        well formed.</td>
+        <td>A commit that creates two Brains, a membership cycle, two producers for one output, or a
+        dangling manager.</td>
+      </tr>
+      <tr>
+        <td><strong>Progress</strong></td>
+        <td>Every well-formed command either commits or is rejected with a classified error. It
+        never gets stuck or partially commits.</td>
+        <td>A legal-looking command that has no defined behaviour, or a transaction that fails after
+        writing half its changes.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart LR
+  W["World n<br/>well formed"] -->|"command"| V{"validate and stage"}
+  V -->|"ok"| C["commit<br/>World n+1"]
+  V -->|"invalid"| R["reject<br/>classified error"]
+  C --> P["preservation<br/>World n+1 is well formed"]
+  R --> G["progress<br/>no stuck state"]
+  </script></div>
+
+  <p>Here, "well formed" means the command resolves to a real endpoint, carries a payload of the
+  declared type, and presents a grant for the verb and the scope. If any of that fails, the command
+  is ill-typed and must be rejected before staging.</p>
+
+  <p>The transaction pipeline already has the right phases: <code>validate</code> rejects bad
+  commands, <code>stage</code> keeps changes private, <code>prepare</code> checks the result, and
+  <code>commit</code> publishes one generation. The FSM inventory already gives every state an owner
+  and a transition authority. What is missing is the explicit statement that these are the
+  correctness properties, and a test harness that checks them.</p>
+
+  <p>A practical harness:</p>
+  <ul>
+    <li>Generate well-formed Worlds and legal command sequences. Check preservation after every
+    commit.</li>
+    <li>Generate ill-typed commands (bad authority, bad payload, stale revision, wrong port type,
+    cycle, second Brain) and check that each is rejected with the right reason.</li>
+    <li>Randomise placement and check that the execution trace is unchanged. This is the property
+    test D-006 already asks for.</li>
+    <li>Use the existing traces as seeds, not as the whole suite. Examples catch regressions;
+    generated tests catch the gaps between examples.</li>
+  </ul>
+
+  <p>This is not a formal proof. It is a testable specification. If a property later needs a proof,
+  the rules are already in a form that can be formalised. Start with tests.</p>
+
+  <h2 id="canonical">4. Canonical forms are normalisation</h2>
+  <p>The documentation lists canonical encoding as unresolved: key order, number form, and decimal
+  form for digesting are not fixed. In type-theory terms, this is a <em>normalisation</em> problem.
+  You need a function that maps every value to a unique normal form, so that two equal values produce
+  the same bytes and two different values produce different bytes.</p>
+
+  <pre><code>canon : Value → Bytes
+
+canon(v) = canon(w)   iff   v = w       (sound and complete for identity)
+canon(canon(v)) = canon(v)              (idempotent)
+</code></pre>
+
+  <p>For every BTS type, define the normal form:</p>
+
+  <table>
+    <thead><tr><th>Value</th><th>Canonical form</th></tr></thead>
+    <tbody>
+      <tr><td>Record</td><td>Fields sorted by key, bytewise, not locale-dependent.</td></tr>
+      <tr><td>Number</td><td>No negative zero, no trailing zeros, explicit exponent rules, one
+      decimal representation.</td></tr>
+      <tr><td>String</td><td>Unicode NFC; no unnormalised sequences.</td></tr>
+      <tr><td>Union</td><td>Explicit tag plus the canonical form of the payload.</td></tr>
+      <tr><td>Array</td><td>Order preserved; each element canonical.</td></tr>
+      <tr><td>Map</td><td>Keys sorted; duplicate keys rejected.</td></tr>
+      <tr><td>Optional</td><td>Absent and <code>null</code> are distinct, and both are encoded
+      distinctly.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart LR
+  V1["value A"] --> C1["canonicalise"]
+  V2["value B"] --> C1
+  C1 --> B["one byte sequence"]
+  B --> D["one digest"]
+  V3["different value"] --> C2["canonicalise"]
+  C2 --> B2["different bytes"]
+  B2 --> D2["different digest"]
+  </script></div>
+
+  <p>This is the analogue of definitional equality. In Lean, the kernel decides when two terms are
+  the same by reducing them to a normal form. In Blockies, the canonicaliser decides when two values
+  are the same for identity. It belongs in A1, because digest-pinned Blueprints and content-addressed
+  definitions depend on it. If two implementations canonicalise differently, the same Blueprint can
+  have two identities. Strictly, a hash can collide; the canonical bytes are the real identity, and
+  the digest is a fixed-size commitment to them.</p>
+
+  <p>Derived projections are normal forms too. Occupancy, footprint, display status, and manager
+  availability are functions of the authoritative tables; storing them would create a second
+  representation that can diverge, with no canonical form to reconcile it. The docs already say
+  "nothing is stored that can be derived". The type-theory vocabulary explains why: a derived value
+  is a normal form, and a stored copy is a second term that may not reduce to the same thing.</p>
+
+  <div class="callout good">
+    <span class="label">Concrete next step</span>
+    <p>Write a canonical-encoding specification with one section per BTS type, a set of normalisation
+    vectors (equal values that must share a digest; different values that must differ), and a
+    reference implementation in A1. Treat a digest mismatch between implementations as a
+    conformance failure, not a bug report.</p>
+  </div>
+
+  <h2 id="effects">5. Effects are a type, not a convention</h2>
+  <p>The effects protocol is still open. The docs say nothing declares an effect, its result type, or
+  the event input that receives a completion. The type-theory lens suggests a minimal discipline:
+  <strong>declare effects, grant capabilities, and check both at the boundary.</strong></p>
+
+  <p>A Process definition can declare the effects it may request, with result types:</p>
+
+  <pre><code>effects : {
+  http   : { request : HttpRequest,  result : HttpResponse },
+  timer  : { delay   : Duration,     result : Instant },
+  human  : { prompt  : Question,     result : Answer }
+}</code></pre>
+
+  <p>A step returns effect requests, not side effects. The host or adapter executes only the granted
+  requests, after commit. The result arrives as an event in a later transaction, and the
+  continuation's expected input type is checked.</p>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart LR
+  S["step<br/>returns effect requests"] --> V["A1 validate<br/>declared, granted, typed"]
+  V -->|"ok"| X["A2 execute<br/>after commit"]
+  X --> E["external service"]
+  E --> R["result event<br/>later transaction"]
+  R --> S
+  V -->|"not granted"| N["reject"]
+  </script></div>
+
+  <p>The distinction between a <em>declaration</em> and a <em>grant</em> matters. The definition
+  declares what it may request; the World or host grants what it may actually do. P-2 already says
+  a definition must not declare capabilities. Keep that separation. The declaration is a type; the
+  grant is a capability; the validator checks one against the other.</p>
+
+  <p>This is an effect row in spirit, not a full effect system. A finite set of effect kinds, each
+  with a result type and an idempotency key, is enough to make the sandbox precise. Do not let
+  adapters invent effects at runtime; that would put the outside world back inside the kernel.</p>
+
+  <h2 id="placement">6. Placement is erased</h2>
+  <p>D-006 says geometry is semantically inert. C-23 says randomising all placement values must leave
+  every execution trace unchanged. That is a strong property. The type-theory move is to make it true
+  <em>by construction</em> rather than by testing.</p>
+
+  <p>Split the semantic input from the presentation data. Reducers, compute functions, and process
+  steps take a <code>SemanticWorld</code> that does not contain placement. Placement is a separate
+  projection used by rendering, hit-testing, and reparenting. If the semantic functions cannot see
+  geometry, they cannot depend on it.</p>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart LR
+  subgraph SEM["semantic core"]
+    S1["entities"]
+    S2["membership"]
+    S3["connections"]
+    S4["runs"]
+  end
+  subgraph PLACE["placement layer"]
+    P1["frame"]
+    P2["transforms"]
+    P3["layers"]
+  end
+  SEM --> T["transaction engine"]
+  SEM --> R["renderer / hit test"]
+  PLACE --> R
+  </script></div>
+
+  <p>The document can still store placements. The point is the type of the semantic functions: they
+  receive the semantic projection, not the whole document. Reparenting is a placement-layer
+  operation that preserves world transforms (C-22); the semantic transaction changes membership, and
+  the placement pass preserves the visual result. The two must commit together, but the semantic
+  functions never read geometry.</p>
+
+  <p>This is "make illegal states unrepresentable" at the architectural level. A semantic function
+  that cannot see placement cannot accidentally depend on it. The property test becomes a
+  compile-time guarantee, and the 3D story gets easier because the semantic core is already
+  space-agnostic.</p>
+
+  <h2 id="authority">7. Authority is a capability, not a relationship</h2>
+  <p>The docs already treat management as a designation, not ownership. The manager holds one
+  capability, <code>composite.dispatch</code>, bounded by a <code>memberSet</code>, and every
+  designation carries an epoch so a stale grant is rejected. That is a capability discipline.</p>
+
+  <p>Generalise it. Every privileged verb should take a grant whose type names the verb and the
+  scope. The command carries the grant; the validator checks the verb, the scope, the epoch, and the
+  current generation. No ambient authority. No authority inferred from membership, attention, or
+  placement.</p>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart LR
+  A["actor"] --> C["command + grant"]
+  C --> V["A1 validator<br/>verb, scope, epoch"]
+  V -->|"ok"| W["commit"]
+  V -->|"missing or stale"| R["reject"]
+  </script></div>
+
+  <p>The epoch is a linearity-like trick: a grant from an earlier generation cannot be reused. It
+  prevents the confused-deputy problem that appears when a capability outlives the relationship that
+  justified it. The docs already do this for managers; the pattern is worth applying to every
+  privileged verb.</p>
+
+  <p>This is also why attention must not imply access. Attention is a projection of session scopes
+  and declared input bindings; it grants nothing. That is the correct type: observing is not the
+  same as being allowed to act.</p>
+
+  <h2 id="presentation">8. The presentation boundary is read-only</h2>
+  <p>Animation is presentation. A value change may drive an animation; an animation may never change
+  a value. The architecture already says this. Make it a type boundary, not a convention.</p>
+
+  <p>A4 consumes committed generations. It should receive a read-only generation and have no handle
+  to the transaction engine. Then the renderer cannot write World state, even if it is buggy or
+  malicious. The property is true by construction, not by code review.</p>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart LR
+  A1["A1 commit"] --> G["committed generation<br/>read-only"]
+  G --> A4["A4 renderer"]
+  A4 --> V["view"]
+  </script></div>
+
+  <p>This is the analogue of proof irrelevance and erasure: presentation is not part of the semantic
+  proof; it is an interpretation of the committed state. Keeping it outside the kernel preserves
+  determinism, reproducibility, multi-view consistency, and security.</p>
+
+  <h2 id="not-borrow">What not to borrow</h2>
+  <p>The fastest way to ruin a good analogy is to take it too far. Five things Blockies should not
+  take from type theory:</p>
+
+  <table>
+    <thead><tr><th>Don't</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Make agents write proofs.</strong></td>
+        <td>The proof burden is enormous, and most World properties do not need it. Agents should
+        submit data and commands; the validator checks. If you want certificates, traces and digests
+        are cheaper.</td>
+      </tr>
+      <tr>
+        <td><strong>Make A0 dependently typed.</strong></td>
+        <td>A full dependent type system would make validation harder, authoring harder, and agent
+        generation worse. A many-sorted type system with records, arrays, unions, optionals,
+        references, and a few refinements is enough. BTS is already close.</td>
+      </tr>
+      <tr>
+        <td><strong>Confuse well-typed with correct.</strong></td>
+        <td>A well-typed World can be a bad visualisation, a misleading dashboard, or a wrong model
+        of the domain. Types catch shape and invariants, not meaning.</td>
+      </tr>
+      <tr>
+        <td><strong>Grow the kernel.</strong></td>
+        <td>Every convenience in A1 is a liability. Move it up. The kernel should be small enough
+        that a new engineer can read it and believe it.</td>
+      </tr>
+      <tr>
+        <td><strong>Over-formalise.</strong></td>
+        <td>Use the lightest mechanism that catches the error: schema, types, validator, tests,
+        monitoring. Proofs are the last resort, not the first.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout good">
+    <span class="label">The goal</span>
+    <p>The goal is not to turn Blockies into Lean. The goal is to make the trusted core small enough
+    that you can trust it, and the untrusted surface large enough that agents can be useful.</p>
+  </div>
+
+  <h2 id="checklist">A checklist</h2>
+  <p>Ordered by impact, not by effort. The P0 items matter most and make the rest easier.</p>
+
+  <table>
+    <thead><tr><th>Priority</th><th>Idea</th><th>Concrete action</th><th>Where</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>P0</strong></td>
+        <td>Well-formedness rules</td>
+        <td>Write <code>W-n</code> judgements with premises and conclusions. Map each to a validator
+        check and at least one accept/reject fixture.</td>
+        <td>A0/A1</td>
+      </tr>
+      <tr>
+        <td><strong>P0</strong></td>
+        <td>Canonical encoding</td>
+        <td>Specify <code>canon</code> per BTS type, add normalisation vectors, put the reference
+        implementation in A1.</td>
+        <td>A0/A1</td>
+      </tr>
+      <tr>
+        <td><strong>P1</strong></td>
+        <td>Preservation and progress</td>
+        <td>Property-based tests over generated Worlds and commands; check invariants after every
+        commit and rejection reasons for every bad command.</td>
+        <td>A1</td>
+      </tr>
+      <tr>
+        <td><strong>P1</strong></td>
+        <td>Effect signature</td>
+        <td>Declare effect kinds and result types in the Process definition; check at attach;
+        require idempotency keys.</td>
+        <td>A0/A1/A2</td>
+      </tr>
+      <tr>
+        <td><strong>P1</strong></td>
+        <td>Placement erasure</td>
+        <td>Split the semantic input from placement; make reducers, compute, and steps unable to see
+        geometry.</td>
+        <td>A1</td>
+      </tr>
+      <tr>
+        <td><strong>P2</strong></td>
+        <td>Capability grants</td>
+        <td>Every privileged verb takes a grant; check verb, scope, and epoch; audit the privileged
+        verbs.</td>
+        <td>A1/A3</td>
+      </tr>
+      <tr>
+        <td><strong>P2</strong></td>
+        <td>Read-only presentation</td>
+        <td>Renderer API receives a read-only generation; no handle to the engine.</td>
+        <td>A4</td>
+      </tr>
+      <tr>
+        <td><strong>P3</strong></td>
+        <td>Shared BTS checker</td>
+        <td>One implementation of type checking and canonicalisation, with bindings for Rust and
+        the SDKs. Avoid divergent validators.</td>
+        <td>A1/SDK</td>
+      </tr>
+      <tr>
+        <td><strong>P3</strong></td>
+        <td>Formal kernel proof</td>
+        <td>Only if a property is critical enough. Start with the canonicaliser or the validator,
+        not the whole engine.</td>
+        <td>research</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>If you do only two things, do the two P0s. The rules give the validator a specification; the
+  canonical form gives identity a specification. Both are cheap, both remove a class of ambiguity,
+  and both make the rest of the checklist easier to test.</p>
+
+  <div class="card">
+    <h3>Three exercises that make it concrete</h3>
+    <ol>
+      <li><strong>Turn one requirement into a rule.</strong> Take S-26 (manager designation) and
+      write it with premises and a conclusion. Name the validator check and the two fixtures: one
+      that should be accepted, one that should be rejected.</li>
+      <li><strong>Canonicalise one value.</strong> Take the gauge configuration
+      <code>{segments: 2, min: 0, max: 100}</code>. Write its canonical form. Then write two
+      semantically equal values that must share a digest and two different values that must not.</li>
+      <li><strong>Write one preservation claim.</strong> Take the button-click trace and state what
+      must remain true after the commit. Which invariant would fail if the validator skipped the
+      authority check?</li>
+    </ol>
+    <p class="small">If you can do these three, you understand the difference between a schema, a
+    typing rule, a canonical form, and a test.</p>
+  </div>
+
+  <h2 id="touchpoints">Where it touches the existing docs</h2>
+  <p>These are the parts of the record that would move if the proposals were adopted. None of them
+  requires a change to the ontology; most are additions to the validator, the rules, or the
+  conformance fixtures.</p>
+
+  <table>
+    <thead><tr><th>Proposal</th><th>Existing anchor</th><th>What would change</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Typing rules</strong></td>
+        <td><code>C-37</code>, <code>C-39</code>; BCS <code>S-7</code>–<code>S-13</code>,
+        <code>S-14</code>–<code>S-17</code>; BPS <code>P-3</code></td>
+        <td>Add a well-formedness document with <code>W-n</code> judgements and a traceability table.
+        The schema stays as it is.</td>
+      </tr>
+      <tr>
+        <td><strong>Canonical encoding</strong></td>
+        <td>The open item in the repository README; the <code>Digest</code> type in the schema</td>
+        <td>Add a canonical-encoding specification and normalisation vectors; implement it in A1.</td>
+      </tr>
+      <tr>
+        <td><strong>Effects</strong></td>
+        <td>BPS <code>P-1</code> and <code>P-22</code>; the open effects item (F-11)</td>
+        <td>Extend the Process definition with an effect signature; add grants and completion
+        events.</td>
+      </tr>
+      <tr>
+        <td><strong>Placement erasure</strong></td>
+        <td><code>D-006</code>, <code>C-23</code>; the A1/A4 boundary in the layer document</td>
+        <td>Split the semantic projection from the placement table; no schema change.</td>
+      </tr>
+      <tr>
+        <td><strong>Capabilities</strong></td>
+        <td>BCS <code>S-27</code>, <code>S-29</code>; BPS <code>P-2</code></td>
+        <td>Generalise the grant pattern to every privileged verb; add a verb/scope/epoch table.</td>
+      </tr>
+      <tr>
+        <td><strong>Read-only presentation</strong></td>
+        <td>The A4 section of the layer document; the runtime rule that animation is
+        presentation</td>
+        <td>Define the renderer API as a consumer of read-only generations.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2 id="questions">Design-review questions</h2>
+  <p>These are the questions to ask when a new feature arrives. They are the type-theory lens in
+  practical form.</p>
+
+  <ol>
+    <li><strong>What is the trusted core?</strong> Does this feature add code to A1, or can it live
+    above it?</li>
+    <li><strong>What is the typing rule?</strong> Which numbered requirement admits this, and which
+    validator check implements it?</li>
+    <li><strong>What is canonical?</strong> If this introduces a new value or identity, what is its
+    normal form, and how is it tested?</li>
+    <li><strong>What is erased?</strong> Does this belong to semantics or presentation? Can the
+    semantic layer see it?</li>
+    <li><strong>What is the capability?</strong> Which verb, which scope, which epoch? Can it be
+    forged or reused?</li>
+    <li><strong>What is derived?</strong> Is this a fact or a projection? If it can be computed, why
+    store it?</li>
+    <li><strong>What is the failure?</strong> If this command is invalid, is it rejected before
+    staging with a classified reason?</li>
+    <li><strong>What is the evidence?</strong> Which fixture, trace, or property test shows that the
+    rule holds?</li>
+  </ol>
+
+  <h2 id="takeaways">The one-sentence version</h2>
+  <div class="callout good">
+    <span class="label">Remember this</span>
+    <p>Borrow the architecture of trust — a small kernel, explicit typing rules, canonical forms,
+    capabilities, and erasure — not the proof burden.</p>
+  </div>
+
+  <p>Blockies does not need dependent types to be a good system. It needs the discipline that
+  dependent types make explicit: know what is trusted, know what is checked, know what is canonical,
+  and know what is merely presentation.</p>
+
+  <div class="check">
+    <details>
+      <summary>Which Blockies layer is the kernel, and why?</summary>
+      <p>A1: the deterministic validator, canonicaliser, and transaction engine. It is the only part
+      that must be trusted to admit a World state. A0 is the signature and the rules; A2–A6 are the
+      convenience layer.</p>
+    </details>
+    <details>
+      <summary>What is the difference between a schema and a typing rule?</summary>
+      <p>A schema says what shape a document has: fields, types, required keys. A typing rule says
+      what makes sense: one Brain, acyclic membership, a manager that is a direct member and
+      occupied, assignable port types. The schema can be satisfied by a well-shaped but meaningless
+      document.</p>
+    </details>
+    <details>
+      <summary>Why is canonical encoding a normalisation problem?</summary>
+      <p>You need a function that maps every value to a unique normal form, so equal values share
+      bytes and different values do not. That is the same property a rewrite system gives you: every
+      term reduces to a canonical result.</p>
+    </details>
+    <details>
+      <summary>What does "placement is erased" mean?</summary>
+      <p>The semantic functions cannot see placement. Reducers, compute, and steps take a semantic
+      projection of the World, not the placement table. Geometry is a presentation concern; it
+      cannot influence membership, management, parentage, communication, or authority.</p>
+    </details>
+    <details>
+      <summary>Why shouldn't agents write proofs?</summary>
+      <p>Because the proof burden is enormous and most World properties do not need it. Agents should
+      submit data and commands; the validator checks. Proofs are for the small number of properties
+      where the cost is justified.</p>
+    </details>
+  </div>
+
+  <div class="next">
+    <a href="constraints.html">← Constraints buy knowledge</a>
+    <a href="glossary.html">Next: foundations glossary →</a>
+  </div>
+</main>
+<script src="../assets/vendor/pele.global.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

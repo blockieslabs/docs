@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Propositions as types · Blockies</title>
+<link rel="stylesheet" href="../assets/site.css">
+<script>try{var t=localStorage.getItem("blockies-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-root="..">
+<div id="nav"></div>
+<main>
+  <p class="crumb"><a href="../index.html">Blockies</a> / <a href="index.html">Foundations</a></p>
+  <h1 id="propositions">A proposition is a type, a proof is a program</h1>
+  <p class="lede">This is the sentence that made Blow ask what the fuss is about. It is not a
+  metaphor. It is a precise dictionary: the shape of a proof is the shape of the proposition. Once
+  you see the dictionary, proof checking becomes type checking.</p>
+
+  <h2 id="dictionary">The dictionary</h2>
+  <p>Logic and computation use different words for the same structures. The correspondence is called
+  the <a class="term" href="glossary.html#curry-howard">Curry–Howard correspondence</a>.</p>
+
+  <table>
+    <thead><tr><th>Logic</th><th>Computation</th><th>What a proof looks like</th></tr></thead>
+    <tbody>
+      <tr><td><code>A ∧ B</code></td><td><code>A × B</code></td><td>a pair: a proof of <code>A</code> and a proof of <code>B</code></td></tr>
+      <tr><td><code>A ∨ B</code></td><td><code>A + B</code></td><td>a tag: either a proof of <code>A</code> or a proof of <code>B</code></td></tr>
+      <tr><td><code>A → B</code></td><td><code>A → B</code></td><td>a function: a proof of <code>A</code> in, a proof of <code>B</code> out</td></tr>
+      <tr><td><code>True</code></td><td><code>Unit</code></td><td>the trivial value</td></tr>
+      <tr><td><code>False</code></td><td><code>Empty</code></td><td>nothing; a proof of <code>False</code> would be a contradiction</td></tr>
+      <tr><td><code>¬A</code></td><td><code>A → Empty</code></td><td>a function from a proof of <code>A</code> to an impossible value</td></tr>
+      <tr><td><code>∀ x : A, P x</code></td><td><code>Π x : A, P x</code></td><td>a function: for each <code>x</code>, a proof of <code>P x</code></td></tr>
+      <tr><td><code>∃ x : A, P x</code></td><td><code>Σ x : A, P x</code></td><td>a pair: a witness <code>x</code> and a proof of <code>P x</code></td></tr>
+      <tr><td><code>A = B</code></td><td><code>Eq A B</code></td><td>a proof that two terms are equal (with caveats)</td></tr>
+    </tbody>
+  </table>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart LR
+  subgraph LOGIC["logic"]
+    L1["proposition A"]
+    L2["proof of A"]
+    L3["A implies B"]
+  end
+  subgraph COMP["computation"]
+    C1["type A"]
+    C2["term of type A"]
+    C3["function A to B"]
+  end
+  L1 ---|"the same object"| C1
+  L2 ---|"the same object"| C2
+  L3 ---|"the same object"| C3
+  </script></div>
+
+  <p>The table is not a loose analogy. A proof of <code>A ∧ B</code> <em>is</em> a pair. A proof of
+  <code>A → B</code> <em>is</em> a function. If you have a proof of <code>A</code> and a proof of
+  <code>A → B</code>, applying the function gives you a proof of <code>B</code>. That is modus
+  ponens, and it is also function application. The same rule wears two hats.</p>
+
+  <h2 id="tiny-proofs">Three tiny proofs</h2>
+  <p>Here is the idea in Lean-shaped syntax. The comments are the important part.</p>
+
+  <pre><code>variable (A B : Prop)
+
+-- A implies A: the identity function is a proof.
+theorem identity : A → A :=
+  fun a => a
+
+-- A and B implies B and A: swap the pair.
+theorem swap : A ∧ B → B ∧ A :=
+  fun p => ⟨p.2, p.1⟩
+
+-- A implies A or B: tag the proof as the left case.
+theorem or_intro : A → A ∨ B :=
+  fun a => Or.inl a</code></pre>
+
+  <p>Read <code>fun a => a</code> as "a function that takes a proof <code>a</code> and returns it".
+  That is a proof of <code>A → A</code>. Read <code>fun p => ⟨p.2, p.1⟩</code> as "a function that
+  takes a pair, swaps its components, and returns the pair". That is a proof of
+  <code>A ∧ B → B ∧ A</code>. The program and the proof are the same object.</p>
+
+  <p>This is why Lean can use one checker for everything. A theorem's statement is a type; a proof
+  is a term of that type; checking the proof is checking that the term has the type. There is no
+  separate "proof checker" for each domain of mathematics.</p>
+
+  <h2 id="why-big-deal">Why this is a big deal</h2>
+
+  <table>
+    <thead><tr><th>Consequence</th><th>Why it matters</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>One checker</strong></td>
+        <td>Type checking checks proofs. The kernel does not need to know which theorem you are
+        proving or which branch of mathematics you are in.</td>
+      </tr>
+      <tr>
+        <td><strong>Composition</strong></td>
+        <td>If <code>f : A → B</code> and <code>g : B → C</code>, then <code>g ∘ f : A → C</code>.
+        Proofs compose like programs. A lemma is a function you can apply.</td>
+      </tr>
+      <tr>
+        <td><strong>Proofs are data</strong></td>
+        <td>A proof term can be stored, searched, transformed, serialised, and checked
+        independently. That is what makes proof libraries and AI proof search possible.</td>
+      </tr>
+      <tr>
+        <td><strong>One language for programs and proofs</strong></td>
+        <td><code>def</code> and <code>theorem</code> are both terms. Dependent types extend this to
+        properties of the program itself (next page).</td>
+      </tr>
+      <tr>
+        <td><strong>Untrusted automation</strong></td>
+        <td>A tactic, a solver, or an LLM can search for a proof. The kernel checks the result. The
+        search does not have to be trusted.</td>
+      </tr>
+      <tr>
+        <td><strong>Metatheory</strong></td>
+        <td>Normalisation, canonicity, consistency, and parametricity become theorems about the
+        proof system. They are reasons to trust the design, not just the implementation.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart LR
+  T1["tactics"] --> K["kernel"]
+  T2["automation"] --> K
+  T3["human proof"] --> K
+  T4["AI search"] --> K
+  K -->|"yes"| Y["theorem"]
+  K -->|"no"| N["feedback"]
+  </script></div>
+
+  <h2 id="not-mean">What it does not mean</h2>
+  <p>The slogan is powerful, and it is easy to overread. Five clarifications:</p>
+
+  <div class="card">
+    <h3>1. Not every type is a proposition</h3>
+    <p><code>Nat</code> is a type of data, not a proposition. In Lean, <code>Prop</code> is the sort
+    of propositions; <code>Type</code> is the sort of data. <code>True : Prop</code> and
+    <code>Nat : Type</code>. A proposition is a type whose terms are proofs; a data type is a type
+    whose terms are values. The correspondence tells you how to read the logical ones, not that
+    every type is a claim about the world.</p>
+  </div>
+
+  <div class="card">
+    <h3>2. A formal proof is not automatically the right proof</h3>
+    <p>The kernel checks the proof of the stated theorem. It does not check that the statement is
+    the right formalisation of the English sentence. If you formalise "the function is continuous"
+    with the wrong quantifier order, you can prove the wrong theorem perfectly.</p>
+  </div>
+
+  <div class="card">
+    <h3>3. Checking is not finding</h3>
+    <p>Type checking a given term is mechanical. Finding the term is hard. That is why tactics,
+    automation, and AI exist. The kernel is the judge, not the inventor.</p>
+  </div>
+
+  <div class="card">
+    <h3>4. Classical logic is not free</h3>
+    <p>Lean's core logic is constructive by default. Classical reasoning relies on axioms such as
+    <code>Classical.choice</code> and on the law of excluded middle. These are compatible with the
+    system, but they have consequences: choice is noncomputable, a classical proof may not produce a
+    witness you can run, and a classical proof of <code>A ∨ B</code> may not tell you which side
+    holds. The "disjunction is a tag" reading is the constructive default, not a universal law.</p>
+  </div>
+
+  <div class="card">
+    <h3>5. The English reading is a translation</h3>
+    <p>Formalisation is a modelling act. "For every epsilon there is a delta" has to be written with
+    the right dependencies, domains, and hypotheses. The proof assistant checks the model, not your
+    intent.</p>
+  </div>
+
+  <h2 id="checking-finding">Checking versus finding</h2>
+  <p>This division of labour is the reason proof assistants are useful to AI. The kernel is a
+  deterministic oracle; the search is heuristic. An LLM can propose a proof, a tactic can propose a
+  step, and the kernel can say yes or no. The LLM does not need to be trusted, because it cannot
+  make the kernel accept a bad term unless it uses an escape hatch such as <code>sorry</code> or a
+  custom axiom. Those escape hatches are the practical audit point.</p>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart LR
+  P["candidate proof<br/>human, tactic, or AI"] --> C["kernel type check"]
+  C -->|"accept"| Y["theorem"]
+  C -->|"reject"| N["error and goals"]
+  N --> S["search<br/>tactics, automation, AI"]
+  S --> P
+  </script></div>
+
+  <p>There is a caveat: the search can still waste enormous effort, and the kernel only checks the
+  final term. A proof assistant is not a proof finder. It is a proof <em>checker</em> with a
+  convenient language for constructing proofs.</p>
+
+  <h2 id="history">Where the correspondence comes from</h2>
+  <p>The correspondence has a history worth knowing because it explains why the vocabulary is the
+  way it is.</p>
+
+  <table>
+    <thead><tr><th>Person</th><th>Contribution</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Haskell Curry</strong></td><td>Noticed the analogy between combinatory logic and implication in the 1930s.</td></tr>
+      <tr><td><strong>William Alvin Howard</strong></td><td>Made the proofs-as-programs correspondence explicit in 1969.</td></tr>
+      <tr><td><strong>N. G. de Bruijn</strong></td><td>Used the idea in Automath, an early proof checker, and argued for a small trusted kernel.</td></tr>
+      <tr><td><strong>Joachim Lambek</strong></td><td>Connected the correspondence to cartesian closed categories.</td></tr>
+    </tbody>
+  </table>
+
+  <p>It is a correspondence between <em>certain</em> logics and <em>certain</em> type theories, not
+  a universal identity. The simply typed lambda calculus corresponds to intuitionistic
+  propositional logic. System F corresponds to second-order propositional logic. Dependent type
+  theory corresponds to a richer logic, with caveats about equality and universes. The slogan is a
+  map, not a merger.</p>
+
+  <p>Before Curry and Howard, logic and computation were separate fields. The correspondence showed
+  that a proof system and a typed programming language can be the same object. That is why Lean can
+  be both a logic and a programming language, and why the same kernel checks theorems and
+  programs.</p>
+
+  <h2 id="mathematicians">Why mathematicians think in types</h2>
+  <p>Aram makes a claim that sounds psychological but is really about practice: most
+  mathematicians do not use ZFC axioms in their daily work. They say "let <code>G</code> be a
+  group", "let <code>f : A → B</code>", "for every <code>ε &gt; 0</code>". They bind variables with
+  domains, compose functions, and build structures. That is much closer to type theory than to a
+  chain of membership relations.</p>
+
+  <table>
+    <thead><tr><th>Everyday mathematics</th><th>Set-theoretic encoding</th><th>Type-theoretic reading</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>"Let <code>G</code> be a group."</td>
+        <td>A set with a multiplication, identity, inverse, and axioms.</td>
+        <td>A structure with a carrier type and operations; an element is <code>g : G</code>.</td>
+      </tr>
+      <tr>
+        <td>"Let <code>f : A → B</code>."</td>
+        <td>A set of ordered pairs with a functional property.</td>
+        <td>A term of the function type <code>A → B</code>.</td>
+      </tr>
+      <tr>
+        <td>"For every <code>ε &gt; 0</code> there is a <code>δ &gt; 0</code> ..."</td>
+        <td>A quantified formula over the real numbers.</td>
+        <td>A dependent function over the subtype of positive reals.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>This is not a proof that type theory is the right foundation. It is an explanation of why a
+  type-theoretic language feels natural to a mathematician even if they have never seen a typing
+  judgement. The formal system matches the informal one they already use.</p>
+
+  <div class="callout warn">
+    <span class="label">A caveat about "obvious"</span>
+    <p>Aram calls type theory the simple, obvious formalism and set theory the exotic one. That is a
+    claim about practice, not a mathematical theorem. Set theory has an extremely simple syntax: one
+    relation, membership. Type theory has more rules, but they match the way mathematicians talk
+    about objects, functions, and structures. "Obvious" depends on what you are trying to do.</p>
+  </div>
+
+  <h2 id="lean">Where Lean sits</h2>
+  <p>Lean's logic is a dependently typed calculus in the CIC family. The details matter less than
+  the shape:</p>
+
+  <table>
+    <thead><tr><th>Piece</th><th>What it is</th><th>Why it matters</th></tr></thead>
+    <tbody>
+      <tr><td><code>Prop</code></td><td>The sort of propositions</td><td>Impredicative and proof-irrelevant; proofs can be erased.</td></tr>
+      <tr><td><code>Type u</code></td><td>The sort of data types, at universe level <code>u</code></td><td>Predicative; data is not erased.</td></tr>
+      <tr><td><code>Sort u</code></td><td>The general hierarchy that includes both</td><td><code>Prop</code> is <code>Sort 0</code>; <code>Type u</code> is <code>Sort (u+1)</code>.</td></tr>
+      <tr><td><code>theorem</code></td><td>A definition whose type is a proposition</td><td>Its proof is erased at runtime.</td></tr>
+      <tr><td><code>def</code></td><td>A definition that can return data</td><td>Its computation is not erased.</td></tr>
+      <tr><td><code>Eq</code></td><td>The inductive type of equality</td><td><code>rfl</code> is its constructor; definitional equality is stronger.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart BT
+  P["Prop<br/>propositions<br/>impredicative, proof-irrelevant"] --> S["Sort u<br/>the universe hierarchy"]
+  T["Type u<br/>data<br/>predicative"] --> S
+  </script></div>
+
+  <p>The <code>Prop</code>/<code>Type</code> split is not a detail for logicians. It is why Lean can
+  use classical logic in proofs without running classical choice at runtime, and why a theorem's
+  proof does not have to be a program that computes a result. It also explains why
+  <code>theorem</code> and <code>def</code> feel similar but behave differently.</p>
+
+  <h2 id="takeaways">Takeaways</h2>
+  <ul>
+    <li>"A proposition is a type" is a dictionary: conjunction is a pair, disjunction is a tagged
+    choice, implication is a function, universal quantification is a dependent function.</li>
+    <li>A proof is a term. Checking the proof is type checking. That is what makes one small kernel
+    enough for all of mathematics.</li>
+    <li>Proofs compose like programs, and proof terms can be stored and checked independently. This
+    is what makes proof libraries and AI proof search possible.</li>
+    <li>Checking is not finding. The kernel judges; tactics, automation, and AI search.</li>
+    <li>Formalisation is a model. A checked proof of the wrong statement is still wrong.</li>
+  </ul>
+
+  <div class="check">
+    <details>
+      <summary>What is a proof of <code>A ∧ B</code>?</summary>
+      <p>A pair: a proof of <code>A</code> and a proof of <code>B</code>. In Lean, that is a term of
+      the product type <code>A × B</code>, written <code>⟨a, b⟩</code>.</p>
+    </details>
+    <details>
+      <summary>Why does a proof of <code>A → B</code> look like a function?</summary>
+      <p>Because it takes a proof of <code>A</code> and returns a proof of <code>B</code>. Applying
+      it is modus ponens. The function and the proof are the same term.</p>
+    </details>
+    <details>
+      <summary>What is the difference between <code>Prop</code> and <code>Type</code>?</summary>
+      <p><code>Prop</code> is the sort of propositions. Its proofs are proof-irrelevant and erased
+      at runtime. <code>Type</code> is the sort of data. Its terms compute and are not erased. Both
+      are types, but they play different roles.</p>
+    </details>
+    <details>
+      <summary>Does this mean every theorem is a program I can run?</summary>
+      <p>No. A proof in <code>Prop</code> is erased and may use classical axioms, so it need not
+      compute a result. A proof in <code>Type</code> can carry data and compute. The slogan is about
+      the structure of proofs, not a guarantee of executability.</p>
+    </details>
+  </div>
+
+  <div class="next">
+    <a href="formal-systems.html">← Formal systems</a>
+    <a href="dependent-types.html">Next: dependent types →</a>
+  </div>
+</main>
+<script src="../assets/vendor/pele.global.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

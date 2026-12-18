@@ -3,7 +3,7 @@
   "id": "world_trace_a",
   "frame": { "id": "frame_main", "space": "2d" },
   "definitions": {
-    "published": { "blueprints": [], "processes": [] },
+    "published": { "blueprints": [], "processes": [], "composites": [] },
     "embedded": {
       "blueprints": [
         {
@@ -11,7 +11,7 @@
           "version": "1.0.0",
           "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           "appearance": {
-            "geometry": "cell-1x1",
+            "geometry": { "kind": "rect", "width": 1, "height": 1 },
             "renderer": { "id": "org.example.render.pixel", "version": "1.0.0", "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111" }
           },
           "state": { "type": { "kind": "record", "properties": {}, "additional_properties": false }, "initial": {} },
@@ -23,7 +23,7 @@
           "version": "1.0.0",
           "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
           "appearance": {
-            "geometry": "cell-1x1",
+            "geometry": { "kind": "rect", "width": 1, "height": 1 },
             "renderer": { "id": "org.example.render.computer", "version": "1.0.0", "digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222" }
           },
           "state": { "type": { "kind": "record", "properties": {}, "additional_properties": false }, "initial": {} },
@@ -56,7 +56,7 @@
           "version": "1.0.0",
           "digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
           "appearance": {
-            "geometry": "cell-1x1",
+            "geometry": { "kind": "rect", "width": 1, "height": 1 },
             "renderer": { "id": "org.example.render.lamp", "version": "1.0.0", "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333" }
           },
           "state": { "type": { "kind": "primitive", "name": "boolean" }, "initial": false },
@@ -95,16 +95,19 @@
           "host": {
             "claims": ["on_press"],
             "reads": [],
-            "publishes": ["result"]
+            "publishes": ["result"],
+            "emits": []
           },
           "step": {
             "runtime": "blockies.js/1",
             "module": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
-            "export": "step"
+            "export": "step",
+            "idempotent": true
           },
           "wake": [{ "reason": "inbox" }]
         }
-      ]
+      ],
+      "composites": []
     }
   },
   "blockies": {
@@ -137,33 +140,34 @@
     "C": {
       "id": "C",
       "origin": { "kind": "grouping" },
+      "designationEpoch": 1,
       "members": [
         { "entity": { "blockie": "pixelA" }, "role": "part", "provenance": "grouping" },
         { "entity": { "blockie": "pixelB" }, "role": "part", "provenance": "grouping" },
         { "entity": { "blockie": "computerM" }, "role": "brain", "provenance": "grouping" }
       ],
-      "manager": { "run": "R1", "epoch": 1 },
+      "manager": { "run": "R1" },
       "aliases": [
         {
           "id": "press",
           "direction": "in",
           "kind": "event",
           "type": { "kind": "record", "properties": {}, "additional_properties": false },
-          "ref": { "member": { "blockie": "computerM" }, "port": "on_press" }
+          "refs": [{ "blockie": "computerM", "port": "on_press" }]
         },
         {
           "id": "lit",
           "direction": "out",
           "kind": "value",
           "type": { "kind": "primitive", "name": "boolean" },
-          "ref": { "member": { "blockie": "computerM" }, "port": "result" }
+          "refs": [{ "blockie": "computerM", "port": "result" }]
         },
         {
           "id": "pulse",
           "direction": "out",
           "kind": "event",
           "type": { "kind": "record", "properties": {}, "additional_properties": false },
-          "ref": { "member": { "blockie": "computerM" }, "port": "on_pulse" }
+          "refs": [{ "blockie": "computerM", "port": "on_pulse" }]
         }
       ],
       "folds": []
@@ -171,23 +175,18 @@
   },
   "placements": {
     "C": {
-      "scope": { "frame": "frame_main" },
       "transform": { "translate": [0, 0], "scale": 1 }
     },
     "pixelA": {
-      "scope": { "composite": "C" },
       "transform": { "translate": [-1, 0], "scale": 1 }
     },
     "pixelB": {
-      "scope": { "composite": "C" },
       "transform": { "translate": [1, 0], "scale": 1 }
     },
     "computerM": {
-      "scope": { "composite": "C" },
       "transform": { "translate": [0, 0], "scale": 1 }
     },
     "lamp": {
-      "scope": { "frame": "frame_main" },
       "transform": { "translate": [0, 4], "scale": 1 }
     }
   },
@@ -210,6 +209,7 @@
       "inbox": [],
       "grant": {
         "composite": "C",
+        "epoch": 1,
         "memberSet": [{ "blockie": "computerM" }]
       }
     }

@@ -61,7 +61,7 @@ flowchart LR
   end, put the culling on the GPU with a compute shader and an indirect draw, so the CPU never
   touches per-entity data.</p>
 
-  <p>Hit testing uses the same index. Only Blockies are hit-tested (S-40), so Composite chrome
+  <p>Hit testing uses the same index. Only Blockies are hit-tested (S-51), so Composite chrome
   never enters the candidate set. Broadphase by AABB, narrowphase by the Blueprint's appearance. A
   pointer move should not scan ten thousand entities.</p>
 

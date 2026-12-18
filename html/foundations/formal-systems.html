@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formal systems and rewriting · Blockies</title>
+<link rel="stylesheet" href="../assets/site.css">
+<script>try{var t=localStorage.getItem("blockies-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-root="..">
+<div id="nav"></div>
+<main>
+  <p class="crumb"><a href="../index.html">Blockies</a> / <a href="index.html">Foundations</a></p>
+  <h1 id="formal-systems">Formal systems, rewriting, and the thing Blow noticed</h1>
+  <p class="lede">Blow's observation is correct. At the bottom, Lean reduces terms to other terms.
+  But a formal system is not only a reduction relation. It is a language, a set of rules, and a
+  distinction between a valid derivation and an arbitrary string. This page separates those
+  layers.</p>
+
+  <h2 id="anatomy">The anatomy of a formal system</h2>
+  <p>A <a class="term" href="glossary.html#formal-system">formal system</a> is a machine for making
+  precise claims. Five things are worth keeping apart:</p>
+
+  <table>
+    <thead><tr><th>Part</th><th>What it is</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Language</strong></td><td>The strings that count as well-formed formulas or terms</td><td><code>zero</code>, <code>succ zero</code>, <code>succ (succ zero)</code></td></tr>
+      <tr><td><strong>Judgement</strong></td><td>The form of a claim the system can make</td><td>"<code>n</code> is a natural number", written <code>n : Nat</code></td></tr>
+      <tr><td><strong>Axioms</strong></td><td>Judgements accepted with no premises</td><td><code>zero : Nat</code></td></tr>
+      <tr><td><strong>Inference rules</strong></td><td>Rules for getting a conclusion from premises</td><td>from <code>n : Nat</code>, conclude <code>succ n : Nat</code></td></tr>
+      <tr><td><strong>Derivation</strong></td><td>A finite tree of rule applications</td><td>the tree that ends in <code>succ (succ zero) : Nat</code></td></tr>
+    </tbody>
+  </table>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart TB
+  L["language<br/>which strings are well formed"] --> J["judgements<br/>which claims can be made"]
+  J --> A["axioms<br/>claims with no premises"]
+  J --> R["inference rules<br/>premises to conclusion"]
+  A --> D["derivations<br/>finite trees of rule applications"]
+  R --> D
+  D --> T["theorems<br/>judgements with a derivation"]
+  </script></div>
+
+  <p>A rule is usually written with the premises above a horizontal line and the conclusion below
+  it. This is the whole of arithmetic, or at least the part we need:</p>
+
+  <pre><code>---------
+zero : Nat
+
+ n : Nat
+---------
+succ n : Nat</code></pre>
+
+  <p>The first rule has no premises; it is an axiom. The second says: if <code>n</code> is a
+  natural number, then <code>succ n</code> is too. A derivation is what you get when you stack
+  these rules:</p>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart BT
+  Z["zero : Nat"] --> S1["succ zero : Nat"]
+  S1 --> S2["succ (succ zero) : Nat"]
+  </script></div>
+
+  <p>The tree is the proof. The bottom line is the theorem. Nothing in this picture depends on what
+  the symbols mean; it is a purely syntactic object. That is the point of formality: a machine can
+  check the shape of the tree without knowing anything about arithmetic.</p>
+
+  <h2 id="two-directions">Rules are read in two directions</h2>
+  <p>There are two ways to use an inference rule, and the difference matters for proof assistants.</p>
+
+  <table>
+    <thead><tr><th>Direction</th><th>Question</th><th>Who does it</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Forward</strong></td><td>Given the premises, what can I conclude?</td><td>A proof constructor, a tactic, a human writing a proof</td></tr>
+      <tr><td><strong>Backward</strong></td><td>To conclude this, what premises would suffice?</td><td>A proof checker, a tactic solver, a human working backwards</td></tr>
+    </tbody>
+  </table>
+
+  <p>A checker reads backwards. It is handed a claimed derivation and checks that each step is an
+  instance of a rule. It does not have to be clever. In Lean the derivation is represented as a
+  <em>term</em>, and the checker is called the <a class="term" href="glossary.html#kernel">kernel</a>.
+  The kernel does not search for a proof. It checks the one it was given.</p>
+
+  <div class="callout">
+    <span class="label">The important division</span>
+    <p>Finding a proof is hard and open-ended. Checking one is mechanical. A proof assistant is
+    built so that the hard part can be done by fallible humans, tactics, or AI, while the
+    trustworthy part is a small checker that only says yes or no.</p>
+  </div>
+
+  <h2 id="syntax-semantics">Syntax and semantics</h2>
+  <p>Syntax is what you can write. Semantics is what it means. A formal system gives you the first;
+  a model gives you the second.</p>
+
+  <table>
+    <thead><tr><th>Property</th><th>Statement</th><th>What it rules out</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Soundness</strong></td><td>If the system derives <code>φ</code>, then <code>φ</code> is true in every model.</td><td>Proving something false.</td></tr>
+      <tr><td><strong>Completeness</strong></td><td>If <code>φ</code> is true in every model, the system derives it.</td><td>Missing a true theorem.</td></tr>
+      <tr><td><strong>Consistency</strong></td><td>The system does not derive <code>False</code>.</td><td>Proving everything at once.</td></tr>
+    </tbody>
+  </table>
+
+  <p>Soundness is the property that matters most for a proof assistant. Completeness is a different
+  matter: Gödel's incompleteness theorems say that no effective, consistent system strong enough for
+  arithmetic can prove every true arithmetic statement. A proof assistant is not trying to be
+  complete. It is trying to be a reliable checker for the proofs you give it.</p>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart LR
+  SYN["syntax<br/>what you can write"] -->|"interpretation"| SEM["semantics<br/>what it means"]
+  </script></div>
+
+  <p>The distinction has a practical consequence that is easy to forget: <strong>a checked proof is
+  only as good as its statement.</strong> The kernel checks that the proof has the type of the
+  theorem. It does not check that the theorem is the right formalisation of the English sentence
+  you care about. That gap is where most formalisation bugs live.</p>
+
+  <h2 id="rewriting">Term rewriting: the engine underneath</h2>
+  <p>A <a class="term" href="glossary.html#rewriting">term-rewriting system</a> is a set of oriented
+  equations. A rule looks like <code>l → r</code>: if a subterm matches <code>l</code>, replace it
+  with <code>r</code>, after substituting the variables.</p>
+
+  <pre><code>(λx. x + 1) 2   →   2 + 1   →   3
+let x = 2 in x + x   →   2 + 2   →   4</code></pre>
+
+  <p>The subterm being replaced is a <em>redex</em>. A term with no redex is in <em>normal form</em>.
+  Two properties matter:</p>
+
+  <ul>
+    <li><strong>Confluence:</strong> if a term can be reduced in two ways, both paths can be
+    continued to a common term. The order of rewriting does not change the answer.</li>
+    <li><strong>Termination:</strong> there is no infinite reduction sequence. Eventually you reach
+    a normal form.</li>
+  </ul>
+
+  <p>A system with both properties has a unique normal form for every term. That is what lets a
+  kernel use rewriting to decide equality: reduce both sides, compare the results.</p>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart LR
+  T["(λx. x + 1) 2"] --> R1["2 + 1"]
+  R1 --> N["3"]
+  T --> N
+  N -->|"no redex"| NF["normal form"]
+  </script></div>
+
+  <p>Lean's kernel uses several kinds of reduction:</p>
+
+  <table>
+    <thead><tr><th>Name</th><th>What it does</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><td><strong>β</strong> (beta)</td><td>Apply a function to an argument</td><td><code>(λx. x + 1) 2 → 2 + 1</code></td></tr>
+      <tr><td><strong>δ</strong> (delta)</td><td>Unfold a definition</td><td><code>add 2 1 → ...</code></td></tr>
+      <tr><td><strong>ι</strong> (iota)</td><td>Apply a recursor to a constructor</td><td><code>Nat.rec ... 0 → ...</code></td></tr>
+      <tr><td><strong>ζ</strong> (zeta)</td><td>Reduce a <code>let</code></td><td><code>let x = 2 in x + x → 2 + 2</code></td></tr>
+      <tr><td><strong>η</strong> (eta)</td><td>Function and structure extensionality</td><td><code>(λx. f x) → f</code></td></tr>
+    </tbody>
+  </table>
+
+  <p>This is the sense in which Blow is right: the kernel is a rewriting engine. But the rewriting
+  is <em>typed</em>. Only well-typed terms are reduced, and the result is a proof of the stated
+  theorem. A raw string rewriter has no notion of "the stated theorem".</p>
+
+  <h2 id="lean-example">A Lean-shaped example</h2>
+  <p>Here is addition on natural numbers, written in Lean's style:</p>
+
+  <pre><code>def add : Nat → Nat → Nat
+  | n, 0       => n
+  | n, succ m  => succ (add n m)</code></pre>
+
+  <p>The definition is a rewrite system. <code>add 2 1</code> unfolds as follows:</p>
+
+  <pre><code>add 2 1
+→ succ (add 2 0)
+→ succ 2
+→ 3</code></pre>
+
+  <p>Because both sides of <code>add 2 1 = 3</code> reduce to the same normal form, Lean accepts
+  the proof by <code>rfl</code>:</p>
+
+  <pre><code>example : add 2 1 = 3 := rfl</code></pre>
+
+  <p><code>rfl</code> is not a magic arithmetic solver. It checks <em>definitional equality</em>:
+  the two sides compute to the same term. For a variable <code>n</code>, <code>0 + n = n</code> is
+  not definitionally equal in the same way, so it needs induction. The difference between "this
+  computes to that" and "this is provably equal to that" is one of the most important distinctions
+  in dependent type theory.</p>
+
+  <div class="callout warn">
+    <span class="label">Definitional vs propositional equality</span>
+    <p><strong>Definitional equality</strong> is the equality the kernel can see by reducing terms.
+    <strong>Propositional equality</strong> is a type <code>a = b</code>, with proofs. Every
+    definitional equality gives a propositional one (<code>rfl</code>), but not conversely. A proof
+    of <code>a = b</code> may need induction, rewriting, or a lemma.</p>
+  </div>
+
+  <h2 id="pipeline">What Lean adds on top of rewriting</h2>
+  <p>If Lean were only a rewriter, it would be unusable. The surface language is a large,
+  sophisticated front end that turns human-friendly syntax into a term the kernel can check.</p>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart LR
+  S["surface syntax<br/>theorem, by, simp, notation"] --> M["macro expansion<br/>syntax sugar"]
+  M --> E["elaborator<br/>implicit arguments, unification, type classes"]
+  E --> T["tactic evaluation<br/>builds a proof term"]
+  T --> K["kernel<br/>type checks the term"]
+  K -->|"accept"| A["accepted theorem"]
+  K -->|"reject"| R["rejected with an error"]
+  </script></div>
+
+  <table>
+    <thead><tr><th>Layer</th><th>Job</th><th>Trusted?</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Parser and macros</strong></td><td>Turn text into syntax; expand notation</td><td>No</td></tr>
+      <tr><td><strong>Elaborator</strong></td><td>Fill implicit arguments, resolve overloads and type classes, insert coercions</td><td>No</td></tr>
+      <tr><td><strong>Tactics</strong></td><td>Search for a proof and build a term</td><td>No</td></tr>
+      <tr><td><strong>Kernel</strong></td><td>Check the term against its type</td><td>Yes</td></tr>
+    </tbody>
+  </table>
+
+  <p>The elaborator is large because human-friendly syntax is ambiguous. It has to infer things
+  like "the <code>+</code> here is natural-number addition, not string concatenation" and "this
+  implicit argument is the length of the vector". Tactics are programs that manipulate goals and
+  produce terms. Both can be buggy. If they produce a bad term, the kernel rejects it. That is the
+  whole architecture: <strong>a large untrusted front end, a small trusted core, and a proof term
+  as the interface between them.</strong></p>
+
+  <h2 id="two-questions">The two questions Aram separates</h2>
+  <p>This is the heart of the reply, and the part that answers Blow most directly.</p>
+
+  <table>
+    <thead><tr><th>Question</th><th>What it measures</th><th>Typical answer</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>"Can it prove the same theorems?"</strong></td>
+        <td>Logical strength, expressiveness, computational power</td>
+        <td>Often yes, with a translation. Different foundations are not ranked on a single
+        ladder.</td>
+      </tr>
+      <tr>
+        <td><strong>"What can I know before I run it?"</strong></td>
+        <td>Static guarantees, compositionality, ergonomics, trust</td>
+        <td>It depends enormously on the formalism, the type system, and the tooling.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>The goto analogy makes the distinction concrete. Any <code>for</code> loop can be compiled to
+  <code>goto</code>, and any <code>goto</code> program can be simulated with loops and a state
+  machine. They compute the same things. But the loop restricts control flow, and in exchange you
+  get local reasoning, invariants, structured errors, and composability. The restriction does not
+  reduce computational power. It increases what you can know.</p>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart LR
+  subgraph G["goto"]
+    G1["i = 0"] --> G2{"i less than n"}
+    G2 -->|"yes"| G3["body"] --> G4["i++"] --> G2
+    G2 -->|"no"| G5["exit"]
+  end
+  subgraph F["for"]
+    F1["for i in 0 .. n"] --> F2["body"] --> F1
+    F1 --> F3["exit"]
+  end
+  </script></div>
+
+  <p>The same point applies to programming languages. All of them compile to machine code; that
+  does not make them the same language. The interesting properties live at the source level: types,
+  modules, abstraction, error messages, tooling. Likewise, all proof assistants have a
+  computational bottom; the interesting properties live at the level of the proof language.</p>
+
+  <div class="callout good">
+    <span class="label">Aram's point, in one sentence</span>
+    <p>Asking "what can type theory do that another formalism cannot?" is like asking "what can a
+    for-loop do that goto cannot?" The answer at the level of raw computation is "nothing", and
+    that is not the level at which the choice is interesting.</p>
+  </div>
+
+  <h2 id="type-safety">Type theory is not the same as type safety</h2>
+  <p>"Type theory" and "type safety" are often used as if they were synonyms. They are not. Type
+  theory is the study of types and typing rules, and the family of formal systems those rules
+  describe. Type safety is a property that a particular type system can have.</p>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart LR
+  TT["type theory<br/>the study of types and rules"] --> TS["type system<br/>one set of rules"]
+  TS --> TC["type checking<br/>the algorithm"]
+  TS --> TI["type inference<br/>reconstruct omitted types"]
+  TS --> SAFE["type safety<br/>well-typed programs do not get stuck"]
+  </script></div>
+
+  <table>
+    <thead><tr><th>Term</th><th>What it is</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Type</strong></td><td>A classification of expressions or values</td><td><code>Nat</code>, <code>String</code>, <code>A → B</code></td></tr>
+      <tr><td><strong>Type system</strong></td><td>The rules that assign types and reject ill-typed programs</td><td>Hindley–Milner, Rust's borrow checker, Lean's CIC</td></tr>
+      <tr><td><strong>Type theory</strong></td><td>The mathematical study of type systems; also a family of formal systems used as foundations for logic and programming</td><td>simply typed lambda calculus, System F, CIC</td></tr>
+      <tr><td><strong>Type checking</strong></td><td>The algorithm that verifies a program against the rules</td><td>Lean's kernel; a compiler's type checker</td></tr>
+      <tr><td><strong>Type inference</strong></td><td>Reconstructing types the programmer did not write</td><td>ML/Haskell inference; Lean's implicit arguments</td></tr>
+      <tr><td><strong>Type safety</strong></td><td>The property that well-typed programs do not get stuck</td><td>progress plus preservation</td></tr>
+    </tbody>
+  </table>
+
+  <p>Type safety is usually stated as two theorems. <strong>Progress</strong>: a well-typed program
+  is either a value or can take a step. <strong>Preservation</strong>: if a well-typed program takes
+  a step, the result is still well-typed. Together they say that a well-typed program never reaches
+  an undefined instruction. Robin Milner's slogan is "well-typed programs cannot go wrong"; the
+  "wrong" is technical. It means <em>stuck</em>, not "does what the user wanted".</p>
+
+  <p>The relationship is one of scope. Type theory is the discipline; a type system is one set of
+  rules; type checking is the algorithm; type safety is a theorem about the rules. A type system can
+  be unsafe: C has types and casts, TypeScript has <code>any</code>, Rust has <code>unsafe</code>. A
+  type-safe language can still have bugs: safety rules out a class of runtime failures, not all
+  failures.</p>
+
+  <div class="callout">
+    <span class="label">The useful distinction</span>
+    <p>Type theory is broader than type safety. Much of type theory is about logic and mathematics,
+    not runtime safety. Much of type safety is engineering, not deep theory. The thread is about the
+    first; the phrase "type-safe" in a programming-language discussion is about the second.</p>
+  </div>
+
+  <p>For Blockies, the distinction is useful. BTS, Blueprints, ports, and the validator form a type
+  system in the broad sense. Type theory is the lens that says write the rules as judgements and
+  keep the checker small. Type safety is the target: every committed transaction preserves
+  well-formedness, and every well-formed command commits or is rejected. That is the same pair of
+  properties, applied to a document instead of a program.</p>
+
+  <h2 id="kernel-small">The kernel is small on purpose</h2>
+  <p>If the kernel is the only trusted part, it should be small enough to audit. This is sometimes
+  called the <a class="term" href="glossary.html#de-bruijn-criterion">de Bruijn criterion</a>: a
+  proof should be a formal object that can be checked by a small, independent program.</p>
+
+  <p>The LCF tradition made this concrete. A theorem is an abstract value; the only way to build
+  one is to apply an inference rule. Tactics are ordinary programs that produce theorems, but they
+  cannot fabricate one. If a tactic is buggy, the worst it can do is fail to produce a theorem, not
+  produce a false one. Modern proof assistants keep the same shape: the kernel checks proof terms,
+  and the tactic language is outside the trust boundary.</p>
+
+  <div class="mermaid"><script type="text/plain">
+flowchart TB
+  H["human, tactic, or AI<br/>untrusted"] --> P["proof term<br/>the certificate"]
+  P --> K["kernel<br/>small, trusted"]
+  K -->|"accept"| T["theorem"]
+  K -->|"reject"| E["error"]
+  </script></div>
+
+  <p>This is also the pattern Blockies should copy. A1 is the kernel: small, deterministic, no I/O.
+  Agents and SDKs are the elaborator: powerful, convenient, and allowed to be wrong, because the
+  kernel checks what they produce. The next pages explain the logic; the last page turns this into
+  an architecture checklist.</p>
+
+  <h2 id="takeaways">Takeaways</h2>
+  <ul>
+    <li>A formal system is a language plus judgements, axioms, and inference rules. A derivation is
+    a finite tree; a theorem is a judgement with a derivation.</li>
+    <li>Syntax is what you write; semantics is what it means. Soundness is the property that
+    derivations do not prove false things; completeness is often impossible.</li>
+    <li>Term rewriting is the computation engine underneath many proof assistants. It is used to
+    decide definitional equality, not to replace the type system.</li>
+    <li>Lean is a large untrusted front end wrapped around a small trusted kernel. The proof term is
+    the interface.</li>
+    <li>"Can it be done otherwise?" is the wrong question. The interesting question is what the
+    constraints let you know, compose, automate, and trust.</li>
+  </ul>
+
+  <div class="check">
+    <details>
+      <summary>If all formal systems rewrite, why isn't Lean "just" a rewriter?</summary>
+      <p>Because the type system defines which terms are well-formed proofs and what they prove.
+      The rewriting decides equality and computes; it does not decide what counts as a proof of a
+      given statement. A rewriter without types has no statement to prove.</p>
+    </details>
+    <details>
+      <summary>Why does the kernel not need to be smart?</summary>
+      <p>It checks a proof term that was built by the elaborator or a tactic. Checking is
+      mechanical: match the term against the typing rules. Finding the term is the hard part, and
+      that is done outside the kernel.</p>
+    </details>
+    <details>
+      <summary>What is the difference between definitional and propositional equality?</summary>
+      <p>Definitional equality is the equality the kernel can see by reducing terms. Propositional
+      equality is a type <code>a = b</code> with proofs. Every definitional equality yields
+      <code>rfl</code>; the converse is not true.</p>
+    </details>
+  </div>
+
+  <div class="next">
+    <a href="index.html">← The argument</a>
+    <a href="propositions.html">Next: propositions as types →</a>
+  </div>
+</main>
+<script src="../assets/vendor/pele.global.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

@@ -121,26 +121,31 @@ sequenceDiagram
       <tr><td>Bad event payload or unauthorised actor</td><td>before staging</td><td>rejected, nothing changes</td><td>audience sends <code>on_press</code> without a grant</td></tr>
       <tr><td>Reducer throws or returns invalid state</td><td>transaction</td><td>aborted, nothing commits</td><td>counter returns <code>count: "three"</code></td></tr>
       <tr><td>Compute throws or returns an invalid value</td><td>one node</td><td>that output becomes <code>error</code>, transaction commits</td><td>the gauge brain or a segment divides by zero</td></tr>
-      <tr><td>Step throws or exceeds budget</td><td>one run</td><td>the run fails, transaction commits</td><td>orchestrator times out</td></tr>
+      <tr><td>Step throws, exceeds memory, or exceeds its yield limit</td><td>one run</td><td>the run fails, transaction commits</td><td>orchestrator traps</td></tr>
+      <tr><td>Step exhausts its fuel budget</td><td>one run</td><td>the attempt yields; run stays queued for a later transaction</td><td>orchestrator resumes next turn</td></tr>
       <tr><td>Step returns an invalid result</td><td>transaction</td><td>aborted</td><td>orchestrator publishes an undeclared port</td></tr>
     </tbody>
   </table>
   <p>The pattern: <strong>execution failure is local, contract violation is fatal.</strong> A
   computation that cannot finish is a fact about the World; a computation that returns nonsense is
   a bug in the definition.</p>
+  <p class="small">The compute-error and stalled-propagation rules on this page are the intended
+  model; the dedicated value-stabilisation specification is still to be written.</p>
 
-  <h2 id="blocked">Blocked is not stale</h2>
+  <h2 id="blocked">Stalled is not stale</h2>
   <p>When an upstream output is in error or unavailable, downstream consumers become
-  <strong>blocked</strong>. They never fall back to the last good value, because that value no
+  <strong>stalled</strong>. They never fall back to the last good value, because that value no
   longer describes anything real.</p>
   <p>If the counter's <code>count</code> output is in error, the gauge brain's <code>display</code> and the segments' <code>fill</code> are
-  blocked. It does not show the last number, and it does not show zero. The same rule applies at
-  every layer: no defaults, no stale reads, no silent zero.</p>
+  stalled. It does not show the last number, and it does not show zero. The same rule applies at
+  every layer: no defaults, no stale reads, no silent zero. (The Run display word
+  <a href="../glossary.html#blocked"><code>blocked</code></a> means something else: waiting on a human.)</p>
 
   <h2 id="effects">Effects</h2>
   <p>Some work leaves the World: an HTTP call, an AI request, a notification. Those are
-  <a class="term" href="../glossary.html#effect">effects</a>. A reducer may <em>request</em> one; it
-  never performs it.</p>
+  <a class="term" href="../glossary.html#effect">effects</a>. Under the BFX draft a step
+  <em>requests</em> one; a reducer, compute, or renderer never does, and the step never performs
+  it.</p>
   <ul>
     <li>The request is validated and committed to an outbox <em>with</em> the transaction.</li>
     <li>Only after the commit does the host execute it.</li>

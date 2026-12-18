@@ -47,6 +47,17 @@
     "BtsValue": {
       "description": "BTS value. Validated against its declared type by the type system."
     },
+    "Geometry": {
+      "type": "object",
+      "description": "Renderer-independent local bounds centred on the entity's transform origin.",
+      "required": ["kind", "width", "height"],
+      "properties": {
+        "kind": { "enum": ["rect"] },
+        "width": { "type": "number", "exclusiveMinimum": 0 },
+        "height": { "type": "number", "exclusiveMinimum": 0 }
+      },
+      "additionalProperties": false
+    },
     "Frame": {
       "type": "object",
       "required": ["id", "space"],
@@ -69,10 +80,11 @@
     },
     "Composite": {
       "type": "object",
-      "required": ["id", "origin", "members", "aliases", "folds"],
+      "required": ["id", "origin", "designationEpoch", "members", "aliases", "folds"],
       "properties": {
         "id": { "$ref": "#/$defs/Id" },
         "origin": { "$ref": "#/$defs/CompositeOrigin" },
+        "designationEpoch": { "type": "integer", "minimum": 0 },
         "members": {
           "type": "array",
           "minItems": 2,
@@ -167,10 +179,9 @@
     },
     "ManagerDesignation": {
       "type": "object",
-      "required": ["run", "epoch"],
+      "required": ["run"],
       "properties": {
-        "run": { "$ref": "#/$defs/Id" },
-        "epoch": { "type": "integer", "minimum": 1 }
+        "run": { "$ref": "#/$defs/Id" }
       },
       "additionalProperties": false
     },
@@ -184,40 +195,76 @@
       },
       "additionalProperties": false
     },
+    "AliasRef": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["blockie", "port"],
+          "properties": {
+            "blockie": { "$ref": "#/$defs/Id" },
+            "port": { "$ref": "#/$defs/Id" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["composite", "alias"],
+          "properties": {
+            "composite": { "$ref": "#/$defs/Id" },
+            "alias": { "$ref": "#/$defs/Id" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["fold"],
+          "properties": { "fold": { "$ref": "#/$defs/Id" } },
+          "additionalProperties": false
+        }
+      ]
+    },
     "Alias": {
       "type": "object",
-      "required": ["id", "direction", "kind", "type", "ref"],
+      "required": ["id", "direction", "kind", "type", "refs"],
       "properties": {
         "id": { "$ref": "#/$defs/Id" },
         "direction": { "enum": ["in", "out"] },
         "kind": { "enum": ["value", "event"] },
         "type": { "$ref": "#/$defs/BtsType" },
-        "ref": {
-          "oneOf": [
-            {
-              "type": "object",
-              "required": ["member", "port"],
-              "properties": {
-                "member": { "$ref": "#/$defs/EntityRef" },
-                "port": { "$ref": "#/$defs/Id" }
-              },
-              "additionalProperties": false
-            },
-            {
-              "type": "object",
-              "required": ["fold"],
-              "properties": { "fold": { "$ref": "#/$defs/Id" } },
-              "additionalProperties": false
-            }
-          ]
+        "refs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/AliasRef" }
         }
       },
       "additionalProperties": false,
       "allOf": [
         {
           "if": {
-            "required": ["ref"],
-            "properties": { "ref": { "required": ["fold"] } }
+            "required": ["direction", "kind"],
+            "properties": {
+              "direction": { "const": "out" },
+              "kind": { "const": "value" }
+            }
+          },
+          "then": {
+            "properties": { "refs": { "type": "array", "maxItems": 1 } }
+          }
+        },
+        {
+          "if": {
+            "required": ["refs"],
+            "properties": {
+              "refs": {
+                "type": "array",
+                "contains": {
+                  "type": "object",
+                  "required": ["fold"],
+                  "properties": { "fold": { "$ref": "#/$defs/Id" } }
+                }
+              }
+            }
           },
           "then": {
             "properties": {
@@ -247,7 +294,7 @@
               "required": ["kind", "members"],
               "properties": {
                 "kind": { "const": "members" },
-                "members": { "type": "array", "items": { "$ref": "#/$defs/EntityRef" } }
+                "members": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/EntityRef" } }
               },
               "additionalProperties": false
             }
@@ -261,24 +308,8 @@
     },
     "Placement": {
       "type": "object",
-      "required": ["scope", "transform"],
+      "required": ["transform"],
       "properties": {
-        "scope": {
-          "oneOf": [
-            {
-              "type": "object",
-              "required": ["frame"],
-              "properties": { "frame": { "$ref": "#/$defs/Id" } },
-              "additionalProperties": false
-            },
-            {
-              "type": "object",
-              "required": ["composite"],
-              "properties": { "composite": { "$ref": "#/$defs/Id" } },
-              "additionalProperties": false
-            }
-          ]
-        },
         "transform": {
           "type": "object",
           "required": ["translate", "scale"],
@@ -374,10 +405,11 @@
     },
     "DispatchGrant": {
       "type": "object",
-      "required": ["composite", "memberSet"],
+      "required": ["composite", "epoch", "memberSet"],
       "properties": {
         "composite": { "$ref": "#/$defs/Id" },
-        "memberSet": { "type": "array", "items": { "$ref": "#/$defs/EntityRef" } }
+        "epoch": { "type": "integer", "minimum": 1 },
+        "memberSet": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/EntityRef" } }
       },
       "additionalProperties": false
     },
@@ -408,6 +440,16 @@
         }
       ]
     },
+    "EffectDeclaration": {
+      "type": "object",
+      "required": ["request", "result", "completionPort"],
+      "properties": {
+        "request": { "$ref": "#/$defs/BtsType" },
+        "result": { "$ref": "#/$defs/BtsType" },
+        "completionPort": { "$ref": "#/$defs/Id" }
+      },
+      "additionalProperties": false
+    },
     "ProcessDefinition": {
       "type": "object",
       "required": ["id", "version", "digest", "stateType", "host", "step", "wake"],
@@ -418,11 +460,12 @@
         "stateType": { "$ref": "#/$defs/BtsType" },
         "host": {
           "type": "object",
-          "required": ["claims", "reads", "publishes"],
+          "required": ["claims", "reads", "publishes", "emits"],
           "properties": {
             "claims": { "type": "array", "items": { "$ref": "#/$defs/Id" }, "uniqueItems": true },
             "reads": { "type": "array", "items": { "$ref": "#/$defs/Id" }, "uniqueItems": true },
-            "publishes": { "type": "array", "items": { "$ref": "#/$defs/Id" }, "uniqueItems": true }
+            "publishes": { "type": "array", "items": { "$ref": "#/$defs/Id" }, "uniqueItems": true },
+            "emits": { "type": "array", "items": { "$ref": "#/$defs/Id" }, "uniqueItems": true }
           },
           "additionalProperties": false
         },
@@ -432,17 +475,22 @@
           "properties": {
             "runtime": { "type": "string", "minLength": 1 },
             "module": { "$ref": "#/$defs/Digest" },
-            "export": { "type": "string", "minLength": 1 }
+            "export": { "type": "string", "minLength": 1 },
+            "idempotent": { "type": "boolean" }
           },
           "additionalProperties": false
         },
         "wake": { "type": "array", "items": { "$ref": "#/$defs/WakeRule" } },
+        "effects": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/EffectDeclaration" }
+        },
         "limits": {
           "type": "object",
           "properties": {
-            "steps": { "type": "integer", "minimum": 1 },
-            "ms": { "type": "integer", "minimum": 1 },
-            "memory": { "type": "integer", "minimum": 1 }
+            "fuel": { "type": "integer", "minimum": 1 },
+            "memory": { "type": "integer", "minimum": 1 },
+            "maxYields": { "type": "integer", "minimum": 1 }
           },
           "additionalProperties": false
         }
@@ -494,6 +542,7 @@
             "required": ["direction", "kind"],
             "properties": { "direction": { "const": "out" }, "kind": { "const": "value" } }
           },
+          "then": { "required": ["producer"] },
           "else": { "not": { "required": ["producer"] } }
         },
         {
@@ -531,6 +580,205 @@
       },
       "additionalProperties": false
     },
+    "TemplateNode": {
+      "type": "object",
+      "required": ["id", "role"],
+      "properties": {
+        "id": { "$ref": "#/$defs/Id" },
+        "role": { "enum": ["brain", "part", "member"] },
+        "blueprint": { "$ref": "#/$defs/DefRef" },
+        "config": { "$ref": "#/$defs/BtsValue" },
+        "composite": { "$ref": "#/$defs/DefRef" }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "oneOf": [
+            {
+              "required": ["blueprint"],
+              "not": { "required": ["composite"] }
+            },
+            {
+              "required": ["composite"],
+              "not": {
+                "anyOf": [
+                  { "required": ["blueprint"] },
+                  { "required": ["config"] }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "if": {
+            "required": ["role"],
+            "properties": { "role": { "enum": ["brain", "part"] } }
+          },
+          "then": {
+            "required": ["blueprint"],
+            "not": { "required": ["composite"] }
+          }
+        }
+      ]
+    },
+    "TemplateAliasRef": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["node", "port"],
+          "properties": {
+            "node": { "$ref": "#/$defs/Id" },
+            "port": { "$ref": "#/$defs/Id" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["node", "alias"],
+          "properties": {
+            "node": { "$ref": "#/$defs/Id" },
+            "alias": { "$ref": "#/$defs/Id" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["fold"],
+          "properties": { "fold": { "$ref": "#/$defs/Id" } },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "TemplateAlias": {
+      "type": "object",
+      "required": ["id", "direction", "kind", "type", "refs"],
+      "properties": {
+        "id": { "$ref": "#/$defs/Id" },
+        "direction": { "enum": ["in", "out"] },
+        "kind": { "enum": ["value", "event"] },
+        "type": { "$ref": "#/$defs/BtsType" },
+        "refs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/TemplateAliasRef" }
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "required": ["direction", "kind"],
+            "properties": {
+              "direction": { "const": "out" },
+              "kind": { "const": "value" }
+            }
+          },
+          "then": {
+            "properties": { "refs": { "type": "array", "maxItems": 1 } }
+          }
+        },
+        {
+          "if": {
+            "required": ["refs"],
+            "properties": {
+              "refs": {
+                "type": "array",
+                "contains": {
+                  "type": "object",
+                  "required": ["fold"],
+                  "properties": { "fold": { "$ref": "#/$defs/Id" } }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "kind": { "const": "value" },
+              "direction": { "const": "out" }
+            }
+          }
+        }
+      ]
+    },
+    "TemplateFold": {
+      "type": "object",
+      "required": ["id", "op", "select", "port", "resultType"],
+      "properties": {
+        "id": { "$ref": "#/$defs/Id" },
+        "op": { "enum": ["sum", "count", "min", "max", "collect"] },
+        "select": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["kind"],
+              "properties": { "kind": { "const": "all" } },
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "required": ["kind", "nodes"],
+              "properties": {
+                "kind": { "const": "nodes" },
+                "nodes": { "type": "array", "items": { "$ref": "#/$defs/Id" }, "uniqueItems": true }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "port": { "$ref": "#/$defs/Id" },
+        "resultType": { "$ref": "#/$defs/BtsType" },
+        "emptyValue": { "$ref": "#/$defs/BtsValue" }
+      },
+      "additionalProperties": false
+    },
+    "TemplatePresentation": {
+      "type": "object",
+      "required": ["label"],
+      "properties": {
+        "label": { "type": "string", "minLength": 1 },
+        "renderer": { "$ref": "#/$defs/DefRef" },
+        "body": { "$ref": "#/$defs/Id" }
+      },
+      "additionalProperties": false
+    },
+    "CompositeDefinition": {
+      "type": "object",
+      "required": ["id", "version", "digest", "nodes", "aliases", "folds"],
+      "properties": {
+        "id": { "$ref": "#/$defs/Id" },
+        "version": { "type": "string", "minLength": 1 },
+        "digest": { "$ref": "#/$defs/Digest" },
+        "nodes": {
+          "type": "array",
+          "minItems": 2,
+          "items": { "$ref": "#/$defs/TemplateNode" },
+          "allOf": [
+            {
+              "contains": {
+                "type": "object",
+                "required": ["role"],
+                "properties": { "role": { "const": "brain" } }
+              },
+              "minContains": 1,
+              "maxContains": 1
+            },
+            {
+              "contains": {
+                "type": "object",
+                "required": ["role"],
+                "properties": { "role": { "enum": ["part", "member"] } }
+              },
+              "minContains": 1
+            }
+          ]
+        },
+        "aliases": { "type": "array", "items": { "$ref": "#/$defs/TemplateAlias" } },
+        "folds": { "type": "array", "items": { "$ref": "#/$defs/TemplateFold" } },
+        "presentation": { "$ref": "#/$defs/TemplatePresentation" }
+      },
+      "additionalProperties": false
+    },
     "Blueprint": {
       "type": "object",
       "required": ["id", "version", "digest", "appearance", "state", "config", "ports"],
@@ -542,7 +790,7 @@
           "type": "object",
           "required": ["geometry", "renderer"],
           "properties": {
-            "geometry": { "type": "string", "minLength": 1 },
+            "geometry": { "$ref": "#/$defs/Geometry" },
             "renderer": { "$ref": "#/$defs/DefRef" }
           },
           "additionalProperties": false
@@ -636,19 +884,21 @@
       "properties": {
         "published": {
           "type": "object",
-          "required": ["blueprints", "processes"],
+          "required": ["blueprints", "processes", "composites"],
           "properties": {
             "blueprints": { "type": "array", "items": { "$ref": "#/$defs/DefRef" } },
-            "processes": { "type": "array", "items": { "$ref": "#/$defs/DefRef" } }
+            "processes": { "type": "array", "items": { "$ref": "#/$defs/DefRef" } },
+            "composites": { "type": "array", "items": { "$ref": "#/$defs/DefRef" } }
           },
           "additionalProperties": false
         },
         "embedded": {
           "type": "object",
-          "required": ["blueprints", "processes"],
+          "required": ["blueprints", "processes", "composites"],
           "properties": {
             "blueprints": { "type": "array", "items": { "$ref": "#/$defs/Blueprint" } },
-            "processes": { "type": "array", "items": { "$ref": "#/$defs/ProcessDefinition" } }
+            "processes": { "type": "array", "items": { "$ref": "#/$defs/ProcessDefinition" } },
+            "composites": { "type": "array", "items": { "$ref": "#/$defs/CompositeDefinition" } }
           },
           "additionalProperties": false
         }

@@ -45,8 +45,9 @@ flowchart TB
   M --> B
   R --> H["host Blockie"]
   H --> B
-  D["Definitions<br/>Blueprints and process definitions"] -. "pinned blueprints" .-> B
+  D["Definitions<br/>Blueprints · Process definitions · Composite definitions"] -. "pinned blueprints" .-> B
   D -.-> R
+  D -.-> C
   </script></div>
 
   <h2>What problem is this solving?</h2>
@@ -60,6 +61,13 @@ flowchart TB
     <span class="label">The central principle</span>
     <p>A small, deliberately designed vocabulary of Blueprints; complex and expressive
     visualizations emerge through composition and interaction.</p>
+  </div>
+
+  <div class="callout">
+    <span class="label">Names you can remember</span>
+    <p>The seven levels have aliases: <strong>Rulebook, Referee, Hands, Stage Manager, Painter,
+    Window, Players</strong>. They are memory aids, not renames.
+    <a href="concepts/crew.html">Meet the crew</a>.</p>
   </div>
 
   <h2>The cast of characters</h2>
@@ -120,7 +128,8 @@ flowchart TB
     <h3>I want to build something</h3>
     <p class="small">≈ 1 hour</p>
     <p><a href="concepts/types.html">Blueprints and ports</a> → <a href="concepts/processes.html">Processes</a>
-    → <a href="concepts/runtime.html">The runtime</a> → <a href="concepts/schema.html">The document</a>
+    → <a href="concepts/runtime.html">The runtime</a> → <a href="concepts/runtime-visual.html">Runtime, visualized</a>
+    → <a href="concepts/schema.html">The document</a>
     → <a href="concepts/trace.html">One click, row by row</a> → <a href="concepts/trace-run.html">The manager's tick</a>
     → <a href="decisions.html">Decision log</a></p>
   </div>
@@ -131,6 +140,19 @@ flowchart TB
     → <a href="glossary.html">Glossary</a></p>
   </div>
   <div class="card">
+    <h3>I want the theory behind the design</h3>
+    <p class="small">≈ 60 minutes</p>
+    <p><a href="foundations/index.html">The argument, unpacked</a> → <a href="foundations/formal-systems.html">Formal systems</a>
+    → <a href="foundations/propositions.html">Propositions as types</a> → <a href="foundations/dependent-types.html">Dependent types</a>
+    → <a href="foundations/blockies.html">Lessons for Blockies</a></p>
+  </div>
+  <div class="card">
+    <h3>I want a complex worked example</h3>
+    <p class="small">≈ 45 minutes</p>
+    <p><a href="concepts/auction.html">The Midnight Auction</a> — all seven layers, Jobs, Errands,
+    Lenses, Badges, and failures in one story.</p>
+  </div>
+  <div class="card">
     <h3>I want to know what will be slow</h3>
     <p class="small">≈ 45 minutes</p>
     <p><a href="performance/index.html">Why performance</a> → <a href="performance/engine.html">The engine loop</a>
@@ -138,8 +160,10 @@ flowchart TB
   </div>
 
   <h2>How the documents fit together</h2>
-  <p>There are six kinds of document in the repository. They serve different readers and none of
-  them overrides another.</p>
+  <p>There are six kinds of document in the repository. They serve different readers: decisions
+  explain why, specifications own normative meaning, the schema owns shape, traces and fixtures
+  show behaviour, and this guide teaches the resulting model. If the guide disagrees with a
+  specification, the guide is the bug.</p>
   <table>
     <thead><tr><th>Kind</th><th>Answers</th><th>Where</th></tr></thead>
     <tbody>
@@ -154,11 +178,16 @@ flowchart TB
 
   <div class="callout warn">
     <span class="label">Status</span>
-    <p>This is a working design, not a frozen specification. The model is complete enough to
-    implement against, and every decision is recorded. Three things are still unwritten: the
-    <strong>effects</strong> protocol, the <strong>canonical encoding</strong> used for digests, and
-    an <strong>ontology glossary</strong> in the repo (this guide's glossary is the closest thing).
-    Where the old v0.1 documents disagree with this guide, this guide is current.</p>
+    <p>This is a working design, not a frozen specification. The normative set now includes
+    <strong>BTS</strong> (value types), <strong>BVS</strong> (value stabilisation/compute),
+    <strong>BFX</strong> (effects), <strong>BPR</strong> (wire protocol, operations, step ABI,
+    sessions/views), and <strong>BENC</strong> (canonical encoding/digests) alongside BCM, BPS, and
+    BCS. The repository also carries executable schema/validator/runtime/template-operation
+    conformance checks (<code>scripts/check_specs.py</code>,
+    <code>scripts/check_runtime_vectors.py</code>, <code>scripts/check_operation_vectors.py</code>).
+    What remains is largely ratification, real JS/WASM adapter modules, and auction-specific
+    fixtures. Where the old v0.1 documents disagree with the current specifications, the
+    specifications win.</p>
   </div>
 
   <div class="next">

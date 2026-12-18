@@ -4,6 +4,11 @@
 > open [`html/index.html`](html/index.html) in a browser. It is a linked field guide that explains
 > every concept in plain language, with diagrams and a glossary. The markdown below is the
 > engineering record behind it.
+>
+> The guide includes a **Foundations** section for the type-theory background behind the design:
+> [`html/foundations/index.html`](html/foundations/index.html). It starts from the December thread
+> about Lean, proof assistants and AI proofs, then turns the ideas into architectural lessons for
+> Blockies.
 
 Working documentation for the Blockies architecture. Nothing here is frozen unless a
 document says so in its header.
@@ -17,32 +22,49 @@ document says so in its header.
 3. [`decisions/0012-composite-brain.md`](decisions/0012-composite-brain.md) — D-047, the Composite
    as a multi-cell widget: one Brain, zero or more Parts, zero or more Members, and a Manager that
    is a Run role.
-4. [`architecture/layers.md`](architecture/layers.md) — the seven-layer stack, and what each
+4. [`decisions/0013-model-corrections.md`](decisions/0013-model-corrections.md) — D-048–D-054:
+   alias binding lists, Composite definitions, run event emissions, derived placement scope,
+   geometry descriptor, run archival, and the designation epoch.
+5. [`decisions/0014-spec-seams.md`](decisions/0014-spec-seams.md) — D-055–D-066: required
+   producers, deterministic metering, display/ack precedence, stored-authority exception,
+   template parameters deferral, cancellation path, deterministic repair, event routing,
+   runtime snapshot, stalled vs blocked, and 0.x wording.
+6. [`decisions/0015-protocol-gaps.md`](decisions/0015-protocol-gaps.md) — D-067–D-071:
+   multi-entity authority scopes, step idempotency, definition resolution/versioning, canonical
+   encoding, and effect declarations.
+7. [`architecture/layers.md`](architecture/layers.md) — the seven-layer stack, and what each
    layer may and may not do.
-5. [`architecture/fsm-inventory.md`](architecture/fsm-inventory.md) — every state machine in
+8. [`architecture/fsm-inventory.md`](architecture/fsm-inventory.md) — every state machine in
    the system, its owner, and the level it latches onto.
-6. [`specs/BCM-core-model.md`](specs/BCM-core-model.md),
-   [`specs/BPS-process.md`](specs/BPS-process.md),
-   [`specs/BCS-composite.md`](specs/BCS-composite.md) — the normative model, requirements
-   numbered `C-n`, `P-n`, `S-n` so they can be cited.
-7. [`traces/0001-reference-traces.md`](traces/0001-reference-traces.md) — four scenarios as
-   transaction logs. These are the golden vectors.
-8. [`schema/0001-minimal-model.md`](schema/0001-minimal-model.md) — the derived model, with a
-   traceability table and a list of what was deliberately cut.
-9. [`schema/blockies-0.schema.json`](schema/blockies-0.schema.json) and
-   [`schema/0002-conformance-fixtures.md`](schema/0002-conformance-fixtures.md) — the machine
-   schema and the fixture vectors.
-10. [`performance/0001-bottleneck-analysis.md`](performance/0001-bottleneck-analysis.md) — where a
+9. Normative specifications:
+   [`specs/BCM-core-model.md`](specs/BCM-core-model.md) (`C-n`),
+   [`specs/BPS-process.md`](specs/BPS-process.md) (`P-n`),
+   [`specs/BCS-composite.md`](specs/BCS-composite.md) (`S-n`),
+   [`specs/BTS-value-types.md`](specs/BTS-value-types.md) (`T-n`),
+   [`specs/BVS-value-stabilisation.md`](specs/BVS-value-stabilisation.md) (`V-n`),
+   [`specs/BFX-effects.md`](specs/BFX-effects.md) (`E-n`),
+   [`specs/BPR-protocol.md`](specs/BPR-protocol.md) (`B-n`),
+   [`specs/BENC-canonical-encoding.md`](specs/BENC-canonical-encoding.md) (`N-n`).
+10. [`traces/0001-reference-traces.md`](traces/0001-reference-traces.md) — four scenarios as
+    transaction logs. These are the golden vectors.
+11. [`schema/0001-minimal-model.md`](schema/0001-minimal-model.md) — the derived model, with a
+    traceability table and a list of what was deliberately cut.
+12. [`schema/blockies-0.schema.json`](schema/blockies-0.schema.json),
+    [`schema/fixtures/schema-mutations.json`](schema/fixtures/schema-mutations.json), and
+    [`schema/0002-conformance-fixtures.md`](schema/0002-conformance-fixtures.md) — the machine
+    schema, executable schema mutations, and the fixture vectors.
+13. [`performance/0001-bottleneck-analysis.md`](performance/0001-bottleneck-analysis.md) — where a
     conforming implementation will be slow, by layer, with the technique that removes each cost.
 
 ## What is still missing
 
-- **Effects.** F-11 tracks the lifecycle; nothing declares an effect, its result type, or the
-  event input that receives a completion.
-- **Canonical encoding.** Key order, number form, and decimal form for digesting are unresolved,
-  so `sha256:` values cannot yet be produced reproducibly.
+- **Ratification.** BCM, BPS, BCS, BTS, BVS, BFX, BPR, and BENC are draft normative documents.
+- **Real adapter modules.** Schema mutations, VAL-001…043, RT-A/B/C/D/E/V, and OP-1…OP-4 template
+  operations are executable against the Python reference harnesses; production JS/WASM adapter
+  modules, auction-specific fixtures, and A1/A2 repositories remain future work.
 - **An ontology glossary.** The vocabulary is consistent across the documents but has no single
-  alphabetical reference.
+  alphabetical Markdown reference (the HTML glossary is close).
+- **World policy editor.** A3 tooling for editing roles/grants is still undesigned.
 
 ## Repository plan
 
@@ -68,6 +90,10 @@ levels; a repository should be created only when a level has something to build.
 - A claim that changes behaviour must name the level (A0–A6) it belongs to.
 - Anything described as a state must appear in the FSM inventory with an owner and a
   transition authority, or it is a derived projection and must be labelled as one.
+- Run `python3 scripts/check_specs.py`, `python3 scripts/check_runtime_vectors.py`, and
+  `python3 scripts/check_operation_vectors.py` before committing. CI runs all three to verify
+  requirement IDs, cross-references, schema examples/mutations, validator vectors, guide drift,
+  runtime vectors, and template operations.
 
 ## Amendments to the handoff
 
