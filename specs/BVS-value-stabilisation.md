@@ -1,7 +1,7 @@
 # BVS — Blockies Value Stabilisation
 
-**Version:** 0.1.0-draft
-**Status:** Proposed. Normative once ratified.
+**Version:** 0.1.0
+**Status:** Ratified 2026-12-18 (decision 0016).
 **Derived from:** decisions 0001–0015, F-19, D-020, D-021; `schema/0001-minimal-model.md`.
 **Depends on:** BCM (ports, connections, derivations), BTS (types, equality), BPS (phases).
 

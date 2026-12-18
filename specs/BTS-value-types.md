@@ -1,7 +1,7 @@
 # BTS — Blockies Value Type System
 
-**Version:** 0.1.0-draft
-**Status:** Proposed. Normative once ratified.
+**Version:** 0.1.0
+**Status:** Ratified 2026-12-18 (decision 0016).
 **Derived from:** decisions 0005 (D-020), 0014, 0015; `schema/0001-minimal-model.md`.
 **Depends on:** BCM (entities, validation passes).
 

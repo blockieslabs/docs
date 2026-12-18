@@ -1,6 +1,6 @@
 # 0001 — Minimal model
 
-**Status:** Working draft
+**Status:** Ratified with the 0.x specifications (decision 0016)
 **Derived from:** `traces/0001-reference-traces.md` and decisions 0001–0013.
 **Rule:** every field below traces to a trace line or a decision. Anything that did not trace was
 cut, and the cuts are listed at the end.

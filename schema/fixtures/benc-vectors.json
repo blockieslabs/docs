@@ -1,6 +1,6 @@
 {
   "suite": "blockies-0.2",
-  "spec": "BENC 0.1.0-draft",
+  "spec": "BENC 0.1.0",
   "normalise": [
     {
       "id": "BENC-001",

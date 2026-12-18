@@ -44,12 +44,13 @@
   provider, an SMS/email service, and a live stream. It wants a <strong>Board</strong> (World) for
   twelve lots, with in-room and online bidders, an auctioneer, and a public audience screen.</p>
 
-  <div class="callout warn">
-    <span class="label">Design direction, not frozen protocol</span>
-    <p>This story is a teaching case. Errands follow the BFX effects draft and Lenses follow the
-    BPR view/session draft. Illustrative verbs such as <code>payment.authorize</code> and
-    <code>view.*</code> are outside the 0.x policy schema (four verbs + dispatch grant). The auction
-    conformance scenarios below are target vectors, not complete fixture files yet.</p>
+  <div class="callout good">
+    <span class="label">Conformance fixture</span>
+    <p>This story is a teaching case anchored by <code>schema/examples/auction-midnight.json</code>
+    and <code>conformance/test/auction.test.ts</code> (AU-1..AU-11). Effects follow BFX and views
+    follow BPR; the fixture models the lot/desk Composites, role-scoped bidding, a granted
+    <code>payment.authorize</code> effect, and public-lens redaction tested in the host suite.
+    The wider story (live clocks, ERP, SMS) remains design direction beyond the fixture.</p>
   </div>
 
   <p>The <strong>Players</strong> (A6 operators) are the auctioneer, the bidders, the audience, and
@@ -168,10 +169,13 @@ flowchart TB
     <li>A manager dispatch grant must carry the current designation epoch. A stale grant is rejected.</li>
   </ul>
 
-  <p>Target conformance vectors should cover at least: a valid bid, a low bid, a stale dispatch
-  grant, a bid on a closed lot, an anti-sniping extension, a declined payment, a duplicate payment
-  result, a manager dispatch after a membership change, and a public-Lens redaction. These are
-  goals for the conformance suite, not fixture files present in <code>schema/</code> today.</p>
+  <p>Auction conformance vectors AU-1..AU-11 cover a valid bid, low/incremental bids, anti-sniping
+  boundaries, closed and unsold lots, role-scoped delivery, Captain dispatch through the public
+  alias, stale grants and membership changes, payment completion/duplication/decline/ungranted
+  abort, and public-lens redaction. The executable fixture lives in
+  <code>schema/examples/auction-midnight.json</code>; scenarios run in
+  <code>conformance/test/auction.test.ts</code>, and lens redaction is tested in
+  <code>host/test/auction-view.test.ts</code>.</p>
 
   <h3 id="sockets">Sockets, Wires, Spots, Lenses, Badges</h3>
   <table>

@@ -209,10 +209,10 @@ flowchart LR
   the rules are already in a form that can be formalised. Start with tests.</p>
 
   <h2 id="canonical">4. Canonical forms are normalisation</h2>
-  <p>The documentation lists canonical encoding as unresolved: key order, number form, and decimal
-  form for digesting are not fixed. In type-theory terms, this is a <em>normalisation</em> problem.
-  You need a function that maps every value to a unique normal form, so that two equal values produce
-  the same bytes and two different values produce different bytes.</p>
+  <p>Canonical encoding is this normalisation problem: key order, number form, and decimal form for
+  digesting must be fixed (they are specified in ratified BENC as RFC 8785 JCS over BTS-normalised
+  values). You need a function that maps every value to a unique normal form, so that two equal
+  values produce the same bytes and two different values produce different bytes.</p>
 
   <pre><code>canon : Value → Bytes
 
@@ -262,16 +262,17 @@ flowchart LR
   is a normal form, and a stored copy is a second term that may not reduce to the same thing.</p>
 
   <div class="callout good">
-    <span class="label">Concrete next step</span>
-    <p>Write a canonical-encoding specification with one section per BTS type, a set of normalisation
-    vectors (equal values that must share a digest; different values that must differ), and a
-    reference implementation in A1. Treat a digest mismatch between implementations as a
-    conformance failure, not a bug report.</p>
+    <span class="label">Ratified and tested</span>
+    <p>BENC defines the canonical form per BTS type; <code>schema/fixtures/benc-vectors.json</code>
+    carries the normalisation/rejection/digest vectors, and both the TypeScript reference oracle and
+    the Rust A1 <code>benc</code> crate implement them. A digest mismatch between implementations is
+    a conformance failure, not a bug report.</p>
   </div>
 
   <h2 id="effects">5. Effects are a type, not a convention</h2>
-  <p>The effects protocol is still open. The docs say nothing declares an effect, its result type, or
-  the event input that receives a completion. The type-theory lens suggests a minimal discipline:
+  <p>Effects are now specified normatively in ratified BFX. A Process definition declares each
+  effect's request/result types and completion port; the host grants effects and checks both at the
+  boundary. The type-theory lens is a minimal discipline:
   <strong>declare effects, grant capabilities, and check both at the boundary.</strong></p>
 
   <p>A Process definition can declare the effects it may request, with result types:</p>

@@ -1,5 +1,5 @@
 /**
- * Reference validator for the Blockies protocol (0.x drafts).
+ * Reference validator for the ratified Blockies 0.x protocol.
  *
  * Port of the Python oracle (`docs/scripts/validator.py`) to TypeScript. It validates
  * cross-references, invariants and authority after the JSON Schema pass. It is a reference,

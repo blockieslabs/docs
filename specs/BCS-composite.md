@@ -1,7 +1,7 @@
 # BCS — Blockies Composite Specification
 
-**Version:** 0.3.0-draft
-**Status:** Proposed. Normative once ratified.
+**Version:** 0.3.0
+**Status:** Ratified 2026-12-18 (decision 0016).
 **Derived from:** decisions 0001–0013, F-05 … F-08, F-17.
 **Depends on:** BCM (entities, identity, placement, derivations), BPS (runs, grants).
 **Amends:** the v0.1 Composite as a generic grouping; the Composite is now a multi-cell widget.

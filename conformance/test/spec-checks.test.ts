@@ -75,6 +75,25 @@ describe("requirement identifiers", () => {
     expect(errors).toEqual([]);
   });
 
+  it("marks every ratified specification with a release version", () => {
+    const errors: string[] = [];
+    for (const relativePath of Object.values(SPEC_FILES)) {
+      const text = readFileSync(join(DOCS_ROOT, relativePath), "utf8");
+      if (!/\*\*Version:\*\* \d+\.\d+\.\d+\r?\n/.test(text)) {
+        errors.push(`${relativePath}: version is not a release version`);
+      }
+      if (!/\*\*Status:\*\* Ratified 2026-12-18 \(decision 0016\)\./.test(text)) {
+        errors.push(`${relativePath}: status is not Ratified (decision 0016)`);
+      }
+      if (/-draft/.test(text.split("\n").slice(0, 8).join("\n"))) {
+        errors.push(`${relativePath}: header still says draft`);
+      }
+    }
+    const benc = readJson("schema/fixtures/benc-vectors.json");
+    if (benc.spec !== "BENC 0.1.0") errors.push("benc-vectors.json does not name BENC 0.1.0");
+    expect(errors).toEqual([]);
+  });
+
   it("resolves every requirement reference in living documents", () => {
     const referenceErrors: string[] = [];
     const seen = new Set<string>();

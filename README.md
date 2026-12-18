@@ -57,31 +57,30 @@ document says so in its header.
 13. [`performance/0001-bottleneck-analysis.md`](performance/0001-bottleneck-analysis.md) — where a
     conforming implementation will be slow, by layer, with the technique that removes each cost.
 
-## What is still missing
+## Status and remaining work
 
-- **Ratification.** BCM, BPS, BCS, BTS, BVS, BFX, BPR, and BENC are draft normative documents.
-- **Remaining implementation work.** The A1 Rust core lives in `blockieslabs/core` (`bts`, `benc`,
-  `schema`, `validate`, `ops`, `engine`, `wasm`); A2 in `blockieslabs/adapters` (Effect Schema step
-  ABI, QuickJS sandbox runner, post-commit effect executor); A3 in `blockieslabs/host`
-  (single-writer loop, memory/SQLite stores, view/grant filtering, effect recovery,
-  `WasmCorePort` and a validated policy editor API); A4 in `blockieslabs/render` (read-only
-  renderer contract, digest-pinned registry, scene composition, SVG preview); and A5 in
-  `blockieslabs/clients` (runnable CLI plus a browser demo over web-target WASM, renderers and the
-  policy editor). The `auction-midnight.json` example and `conformance/test/auction.test.ts` cover role-scoped
-  bidding, low bids, sold lots, anti-sniping, public-alias dispatch, stale grant/membership-change
-  rejection and payment success/decline/duplicate completion; host tests cover public-lens
-  redaction. The adapters package also carries a deterministic metered WASM step engine and fuel
-  instrumentation/build tooling (`blockies-wasm-step`): WAT instrumentation plus a Rust binary pass
-  (`rust/wasm-step-tool`, `wasmparser`/`wasm-encoder`) that validates the step ABI, appends
-  `env.fuel`, remaps function indices, injects entry/loop fuel calls into compiled Rust/C modules,
-  and validates the rewritten module. Auction vectors AU-1..AU-11 cover valid, low, incremental and
-  anti-sniped bids, closed lots, role-scoped delivery, grant staleness/membership changes, payment
-  completion/duplication/decline/ungranted abort, and public-lens redaction. Still open: formal
-  ratification.
-- **An ontology glossary.** The vocabulary is consistent across the documents but has no single
-  alphabetical Markdown reference (the HTML glossary is close).
-- **World policy editor UI.** A3 validated policy editing lives in `blockieslabs/host`
-  (`policy-editor.ts`) and the clients browser demo provides a visual role/grant editor over it.
+- **Ratification.** The 0.x protocol is ratified (decision 0016, 2026-12-18): BCM 0.2.0,
+  BPS 0.2.0, BCS 0.3.0, and BTS, BVS, BFX, BPR, BENC 0.1.0 are the normative specifications,
+  spanning 262 requirement definitions and 72 decisions. The evidence is recorded in
+  [`reviews/0004-ratification-readiness.md`](reviews/0004-ratification-readiness.md). Any later
+  normative change requires a new decision, a version bump, and matching conformance vectors.
+- **Implementation.** The A1 Rust core lives in `blockieslabs/core` (`bts`, `benc`, `schema`,
+  `validate`, `ops`, `engine`, `wasm`, `conformance`); A2 in `blockieslabs/adapters` (Effect Schema
+  step ABI, QuickJS sandbox runner, deterministic metered WASM step engine, post-commit effect
+  executor, and WAT + Rust binary fuel instrumentation); A3 in `blockieslabs/host` (single-writer
+  loop, memory/SQLite stores, view/grant filtering, effect recovery, `WasmCorePort`, and a
+  validated policy editor API); A4 in `blockieslabs/render` (read-only renderer contract,
+  digest-pinned registry, scene composition, SVG preview); and A5 in `blockieslabs/clients`
+  (runnable CLI plus a responsive browser demo over web-target WASM with renderers, event log,
+  snapshot inspector, and the visual policy editor).
+- **Conformance.** The TypeScript + Effect reference oracle in `conformance/` (178 tests) and the
+  Rust implementation independently cover BENC, schema shape and mutations, validator vectors,
+  runtime vectors, template operations, and auction vectors AU-1..AU-11 (bidding increments,
+  closed lots, anti-sniping boundaries, role/member grants, payment completion/sequencing/decline/
+  ungranted abort, and public-lens redaction).
+- **Follow-on work (non-blocking).** Splitting the normative text into the planned
+  `blockieslabs/spec` repository, a single alphabetical Markdown ontology glossary, A6 operator
+  adapters (`blockieslabs/operators`), and optional machine-checked proofs for selected invariants.
 
 ## Repository plan
 

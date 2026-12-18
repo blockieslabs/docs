@@ -1,6 +1,6 @@
 # 0002 — Conformance fixtures
 
-**Status:** Working draft
+**Status:** Ratified with the 0.x specifications (decision 0016)
 **Schema:** `blockies-0.schema.json`
 **Source vectors:** `traces/0001-reference-traces.md`
 

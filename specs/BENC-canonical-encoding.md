@@ -1,7 +1,7 @@
 # BENC — Blockies Canonical Encoding
 
-**Version:** 0.1.0-draft
-**Status:** Proposed. Normative once ratified.
+**Version:** 0.1.0
+**Status:** Ratified 2026-12-18 (decision 0016).
 **Derived from:** decisions 0005 (D-020), 0015 (D-070); `schema/blockies-0.schema.json`.
 **Depends on:** BTS (value types and equality).
 

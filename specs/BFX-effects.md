@@ -1,7 +1,7 @@
 # BFX — Blockies Effects
 
-**Version:** 0.1.0-draft
-**Status:** Proposed. Normative once ratified.
+**Version:** 0.1.0
+**Status:** Ratified 2026-12-18 (decision 0016).
 **Derived from:** decisions 0001–0015, F-11, D-071; `architecture/layers.md`.
 **Depends on:** BTS (value types), BPS (steps, failures, recovery), BPR (event envelope).
 

@@ -1,7 +1,7 @@
 # BPR — Blockies Protocol
 
-**Version:** 0.1.0-draft
-**Status:** Proposed. Normative once ratified.
+**Version:** 0.1.0
+**Status:** Ratified 2026-12-18 (decision 0016).
 **Derived from:** decisions 0010, 0012–0015; `architecture/layers.md`, `schema/0001-minimal-model.md`.
 **Depends on:** BCM, BPS, BCS, BTS, BVS, BFX.
 

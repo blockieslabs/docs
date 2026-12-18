@@ -1,7 +1,7 @@
 # BCM — Blockies Core Model
 
-**Version:** 0.2.0-draft
-**Status:** Proposed. Normative once ratified.
+**Version:** 0.2.0
+**Status:** Ratified 2026-12-18 (decision 0016).
 **Derived from:** decisions 0001–0013, `architecture/fsm-inventory.md`, `schema/0001-minimal-model.md`.
 **Supersedes:** the v0.1 family's ontology (Composite-as-Blockie, `kind: atomic | composite`,
 Computer/Drawing as primitive Blueprints).

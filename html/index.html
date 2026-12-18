@@ -176,17 +176,17 @@ flowchart TB
     </tbody>
   </table>
 
-  <div class="callout warn">
+  <div class="callout good">
     <span class="label">Status</span>
-    <p>This is a working design, not a frozen specification. The normative set now includes
-    <strong>BTS</strong> (value types), <strong>BVS</strong> (value stabilisation/compute),
-    <strong>BFX</strong> (effects), <strong>BPR</strong> (wire protocol, operations, step ABI,
-    sessions/views), and <strong>BENC</strong> (canonical encoding/digests) alongside BCM, BPS, and
-    BCS. The repository also carries an executable TypeScript + Effect reference oracle
-    (<code>conformance/</code>, run with <code>pnpm check</code>) covering BENC, schema, validator,
-    runtime, and template-operation conformance vectors. What remains is largely
-    ratification, real JS/WASM adapter modules, and auction-specific fixtures. Where the old
-    v0.1 documents disagree with the current specifications, the specifications win.</p>
+    <p>The 0.x protocol is <strong>ratified</strong> (decision 0016, 2026-12-18). The normative set
+    is <strong>BCM</strong>, <strong>BPS</strong>, <strong>BCS</strong>, <strong>BTS</strong>
+    (value types), <strong>BVS</strong> (value stabilisation/compute), <strong>BFX</strong>
+    (effects), <strong>BPR</strong> (wire protocol, operations, step ABI, sessions/views), and
+    <strong>BENC</strong> (canonical encoding/digests). The executable TypeScript + Effect reference
+    oracle (<code>conformance/</code>, run with <code>pnpm check</code>) covers BENC, schema,
+    validator, runtime, auction, and template-operation vectors, while A1–A5 repositories provide
+    the Rust core, adapters, host, renderers, and clients. Future normative changes require a new
+    decision and version bump. Where older v0.1 text disagrees, the ratified specifications win.</p>
   </div>
 
   <div class="next">

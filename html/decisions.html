@@ -12,7 +12,7 @@
 <main>
   <p class="crumb"><a href="index.html">Blockies</a> / Reference</p>
   <h1>Decision log</h1>
-  <p class="lede">Seventy-one decisions, each recording what was chosen and why. The log is
+  <p class="lede">Seventy-two decisions, each recording what was chosen and why. The log is
   append-only: a later decision supersedes an earlier one, it never rewrites it.</p>
 
   <p>Read a decision as: <em>what changed</em>, and <em>what would have gone wrong otherwise</em>.
@@ -504,6 +504,16 @@
     <p><code>ProcessDefinition.effects</code> declares request/result/completionPort; steps request
       effects; the host executes after commit and returns a typed envelope event in a later
       transaction. <a href="concepts/runtime.html">Runtime</a></p>
+  </div>
+
+  <h2>Ratification</h2>
+
+  <div class="dec" id="d-072"><span class="id">D-072</span> <span class="badge">active</span>
+    <h3>The eight 0.x specifications are ratified</h3>
+    <p>BCM, BPS, BCS, BTS, BVS, BFX, BPR, and BENC are ratified as the normative 0.x protocol,
+      backed by executable conformance vectors and the A1–A5 implementations. Later normative
+      changes require a new decision, a version bump, and matching vectors.
+      <a href="concepts/schema.html">The document</a></p>
   </div>
 
   <h2>Validation</h2>

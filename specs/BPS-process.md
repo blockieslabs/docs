@@ -1,7 +1,7 @@
 # BPS — Blockies Process Specification
 
-**Version:** 0.2.0-draft
-**Status:** Proposed. Normative once ratified.
+**Version:** 0.2.0
+**Status:** Ratified 2026-12-18 (decision 0016).
 **Derived from:** decisions 0001–0013, F-01 … F-03, F-11, F-21, F-22.
 **Depends on:** BCM (entities, identity, derivations).
 
